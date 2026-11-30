@@ -839,7 +839,7 @@ async function bandejasComprimirImagen(archivo) {
     ctx.drawImage(fuente, 0, 0, ancho, alto)
 
     if (fuente && typeof fuente.close === "function") {
-      try { fuente.close() } catch {}
+      try { fuente.close() } catch { }
     }
 
     const codificarBlob = (calidad) =>
@@ -877,14 +877,14 @@ async function bandejasComprimirImagen(archivo) {
     }
   } finally {
     if (tempUrl) {
-      try { URL.revokeObjectURL(tempUrl) } catch {}
+      try { URL.revokeObjectURL(tempUrl) } catch { }
     }
   }
 }
 
 function bandejasLiberarFoto(fotoObj) {
   if (fotoObj?.previewUrl) {
-    try { URL.revokeObjectURL(fotoObj.previewUrl) } catch {}
+    try { URL.revokeObjectURL(fotoObj.previewUrl) } catch { }
   }
 }
 
@@ -1031,84 +1031,102 @@ function BandejasBloqueCapturaFoto({
           (0, U.jsx)("h4", { className: "bdj-step-title", children: `${numeroPaso}. ${titulo}` }),
           foto?.blob
             ? (0, U.jsx)("span", {
-                className: "bdj-pill",
-                style: { background: "var(--color-teal-bg)", color: "#085c52" },
-                children: `Optimizada · ${bandejasFormatearTamanoKb(foto.bytesFinal)}`,
-              })
+              className: "bdj-pill",
+              style: { background: "var(--color-teal-bg)", color: "#085c52" },
+              children: `Optimizada · ${bandejasFormatearTamanoKb(foto.bytesFinal)}`,
+            })
             : (0, U.jsx)("span", {
-                className: "bdj-pill",
-                style: { background: "var(--color-amber-bg)", color: "#9a5b04" },
-                children: "Evidencia obligatoria",
-              }),
+              className: "bdj-pill",
+              style: { background: "var(--color-amber-bg)", color: "#9a5b04" },
+              children: "Evidencia obligatoria",
+            }),
         ],
       }),
       (0, U.jsx)("p", { className: "bdj-hint", children: descripcion }),
 
       comprimiendo
         ? (0, U.jsx)("div", {
-            className: "bdj-banner bdj-banner-blue",
-            style: { textAlign: "center", fontWeight: 600 },
-            children: "Comprimiendo fotografía en tu dispositivo para ahorrar datos móviles…",
-          })
+          className: "bdj-banner bdj-banner-blue",
+          style: { textAlign: "center", fontWeight: 600 },
+          children: "Comprimiendo fotografía en tu dispositivo para ahorrar datos móviles…",
+        })
         : foto?.blob
           ? (0, U.jsxs)("div", {
-              className: "bdj-photo-preview-box",
-              children: [
-                (0, U.jsx)("img", {
-                  src: foto.previewUrl,
-                  alt: titulo,
-                  className: "bdj-photo-thumb",
-                }),
-                (0, U.jsxs)("div", {
-                  style: { flex: "1 1 180px", display: "flex", flexDirection: "column", gap: "0.35rem" },
-                  children: [
-                    (0, U.jsx)("p", {
-                      style: { margin: 0, fontSize: "0.84rem", fontWeight: 700, color: "#085c52" },
-                      children: "Fotografía lista y optimizada",
-                    }),
-                    (0, U.jsx)("p", {
-                      className: "bdj-hint tabular",
-                      children: `${foto.ancho}×${foto.alto} px · Peso final: ${bandejasFormatearTamanoKb(foto.bytesFinal)}${foto.ahorroPct > 0 ? ` (${foto.ahorroPct}% menos datos)` : ""}`,
-                    }),
-                    (0, U.jsxs)("div", {
-                      style: { display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "0.2rem" },
-                      children: [
-                        (0, U.jsxs)("label", {
-                          className: "bdj-link-btn",
-                          style: { padding: 0 },
-                          children: [
-                            "Volver a tomar foto",
-                            (0, U.jsx)("input", {
-                              type: "file",
-                              accept: "image/*",
-                              capture: "environment",
-                              onChange: (e) => {
-                                const file = e.target.files?.[0]
-                                e.target.value = ""
-                                if (file) onArchivoSeleccionado(file)
-                              },
-                              style: { display: "none" },
-                            }),
-                          ],
-                        }),
-                      ],
-                    }),
-                  ],
-                }),
-              ],
-            })
+            className: "bdj-photo-preview-box",
+            children: [
+              (0, U.jsx)("img", {
+                src: foto.previewUrl,
+                alt: titulo,
+                className: "bdj-photo-thumb",
+              }),
+              (0, U.jsxs)("div", {
+                style: { flex: "1 1 180px", display: "flex", flexDirection: "column", gap: "0.35rem" },
+                children: [
+                  (0, U.jsx)("p", {
+                    style: { margin: 0, fontSize: "0.84rem", fontWeight: 700, color: "#085c52" },
+                    children: "Fotografía lista y optimizada",
+                  }),
+                  (0, U.jsx)("p", {
+                    className: "bdj-hint tabular",
+                    children: `${foto.ancho}×${foto.alto} px · Peso final: ${bandejasFormatearTamanoKb(foto.bytesFinal)}${foto.ahorroPct > 0 ? ` (${foto.ahorroPct}% menos datos)` : ""}`,
+                  }),
+                  (0, U.jsxs)("div", {
+                    style: { display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "0.2rem" },
+                    children: [
+                      (0, U.jsxs)("label", {
+                        className: "bdj-link-btn",
+                        style: { padding: 0 },
+                        children: [
+                          "Volver a tomar foto",
+                          (0, U.jsx)("input", {
+                            type: "file",
+                            accept: "image/*",
+                            capture: "environment",
+                            onChange: (e) => {
+                              const file = e.target.files?.[0]
+                              e.target.value = ""
+                              if (file) onArchivoSeleccionado(file)
+                            },
+                            style: { display: "none" },
+                          }),
+                        ],
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+            ],
+          })
           : (0, U.jsxs)("div", {
-              style: { display: "flex", flexDirection: "column", gap: "0.5rem" },
-              children: [
-                (0, U.jsxs)("label", {
-                  className: "bdj-photo-trigger",
+            style: { display: "flex", flexDirection: "column", gap: "0.5rem" },
+            children: [
+              (0, U.jsxs)("label", {
+                className: "bdj-photo-trigger",
+                children: [
+                  (0, U.jsx)(BandejasIconoCamara, {}),
+                  etiquetaBoton,
+                  (0, U.jsx)("input", {
+                    type: "file",
+                    accept: "image/*",
+                    capture: "environment",
+                    onChange: (e) => {
+                      const file = e.target.files?.[0]
+                      e.target.value = ""
+                      if (file) onArchivoSeleccionado(file)
+                    },
+                    style: { display: "none" },
+                  }),
+                ],
+              }),
+              (0, U.jsx)("div", {
+                style: { textAlign: "right" },
+                children: (0, U.jsxs)("label", {
+                  className: "bdj-link-btn bdj-link-muted",
                   children: [
-                    (0, U.jsx)(BandejasIconoCamara, {}),
-                    etiquetaBoton,
+                    "Seleccionar imagen existente del dispositivo",
                     (0, U.jsx)("input", {
                       type: "file",
                       accept: "image/*",
-                      capture: "environment",
                       onChange: (e) => {
                         const file = e.target.files?.[0]
                         e.target.value = ""
@@ -1118,27 +1136,9 @@ function BandejasBloqueCapturaFoto({
                     }),
                   ],
                 }),
-                (0, U.jsx)("div", {
-                  style: { textAlign: "right" },
-                  children: (0, U.jsxs)("label", {
-                    className: "bdj-link-btn bdj-link-muted",
-                    children: [
-                      "Seleccionar imagen existente del dispositivo",
-                      (0, U.jsx)("input", {
-                        type: "file",
-                        accept: "image/*",
-                        onChange: (e) => {
-                          const file = e.target.files?.[0]
-                          e.target.value = ""
-                          if (file) onArchivoSeleccionado(file)
-                        },
-                        style: { display: "none" },
-                      }),
-                    ],
-                  }),
-                }),
-              ],
-            }),
+              }),
+            ],
+          }),
     ],
   })
 }
@@ -1234,61 +1234,61 @@ function BandejasModalEvidenciaFotos({ registro, onCerrar }) {
           cargando
             ? (0, U.jsx)("div", { className: "bdj-empty", children: "Cargando fotografías Antes / Después…" })
             : (0, U.jsxs)("div", {
-                className: "bdj-compare-grid",
-                children: [
-                  // Tarjeta ANTES
-                  (0, U.jsxs)("div", {
-                    className: "bdj-compare-card",
-                    children: [
-                      (0, U.jsxs)("div", {
-                        style: { padding: "0.75rem 1rem", borderBottom: "1px solid var(--color-border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" },
-                        children: [
-                          (0, U.jsx)("span", { style: { fontWeight: 700, fontSize: "0.85rem" }, children: "ANTES (Cómo se encontró el DVR)" }),
-                          (0, U.jsx)("span", { className: "bdj-pill tabular", style: { background: "#e2e8f0", color: "#334155" }, children: registro.disco_bajado_qr || "SIN BANDEJA" }),
-                        ],
-                      }),
-                      urls.antes
-                        ? (0, U.jsx)("a", {
-                            href: urls.antes,
-                            target: "_blank",
-                            rel: "noopener noreferrer",
-                            title: "Abrir imagen ANTES en tamaño completo",
-                            children: (0, U.jsx)("img", { src: urls.antes, alt: "Evidencia Antes del DVR", className: "bdj-compare-img", loading: "lazy" }),
-                          })
-                        : (0, U.jsx)("div", { className: "bdj-empty", children: "Sin fotografía ANTES" }),
-                    ],
-                  }),
+              className: "bdj-compare-grid",
+              children: [
+                // Tarjeta ANTES
+                (0, U.jsxs)("div", {
+                  className: "bdj-compare-card",
+                  children: [
+                    (0, U.jsxs)("div", {
+                      style: { padding: "0.75rem 1rem", borderBottom: "1px solid var(--color-border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" },
+                      children: [
+                        (0, U.jsx)("span", { style: { fontWeight: 700, fontSize: "0.85rem" }, children: "ANTES (Cómo se encontró el DVR)" }),
+                        (0, U.jsx)("span", { className: "bdj-pill tabular", style: { background: "#e2e8f0", color: "#334155" }, children: registro.disco_bajado_qr || "SIN BANDEJA" }),
+                      ],
+                    }),
+                    urls.antes
+                      ? (0, U.jsx)("a", {
+                        href: urls.antes,
+                        target: "_blank",
+                        rel: "noopener noreferrer",
+                        title: "Abrir imagen ANTES en tamaño completo",
+                        children: (0, U.jsx)("img", { src: urls.antes, alt: "Evidencia Antes del DVR", className: "bdj-compare-img", loading: "lazy" }),
+                      })
+                      : (0, U.jsx)("div", { className: "bdj-empty", children: "Sin fotografía ANTES" }),
+                  ],
+                }),
 
-                  // Tarjeta DESPUÉS
-                  (0, U.jsxs)("div", {
-                    className: "bdj-compare-card",
-                    children: [
-                      (0, U.jsxs)("div", {
-                        style: { padding: "0.75rem 1rem", borderBottom: "1px solid var(--color-border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" },
-                        children: [
-                          (0, U.jsx)("span", { style: { fontWeight: 700, fontSize: "0.85rem" }, children: "DESPUÉS (Cómo quedó el DVR)" }),
-                          (0, U.jsx)("span", {
-                            className: "bdj-pill",
-                            style: registro.dvr_grabando
-                              ? { background: "var(--color-teal-bg)", color: "#085c52" }
-                              : { background: "var(--color-danger-bg)", color: "var(--color-danger)" },
-                            children: registro.dvr_grabando ? "DVR Grabando" : "No graba",
-                          }),
-                        ],
-                      }),
-                      urls.despues
-                        ? (0, U.jsx)("a", {
-                            href: urls.despues,
-                            target: "_blank",
-                            rel: "noopener noreferrer",
-                            title: "Abrir imagen DESPUÉS en tamaño completo",
-                            children: (0, U.jsx)("img", { src: urls.despues, alt: "Evidencia Después del DVR", className: "bdj-compare-img", loading: "lazy" }),
-                          })
-                        : (0, U.jsx)("div", { className: "bdj-empty", children: "Sin fotografía DESPUÉS" }),
-                    ],
-                  }),
-                ],
-              }),
+                // Tarjeta DESPUÉS
+                (0, U.jsxs)("div", {
+                  className: "bdj-compare-card",
+                  children: [
+                    (0, U.jsxs)("div", {
+                      style: { padding: "0.75rem 1rem", borderBottom: "1px solid var(--color-border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" },
+                      children: [
+                        (0, U.jsx)("span", { style: { fontWeight: 700, fontSize: "0.85rem" }, children: "DESPUÉS (Cómo quedó el DVR)" }),
+                        (0, U.jsx)("span", {
+                          className: "bdj-pill",
+                          style: registro.dvr_grabando
+                            ? { background: "var(--color-teal-bg)", color: "#085c52" }
+                            : { background: "var(--color-danger-bg)", color: "var(--color-danger)" },
+                          children: registro.dvr_grabando ? "DVR Grabando" : "No graba",
+                        }),
+                      ],
+                    }),
+                    urls.despues
+                      ? (0, U.jsx)("a", {
+                        href: urls.despues,
+                        target: "_blank",
+                        rel: "noopener noreferrer",
+                        title: "Abrir imagen DESPUÉS en tamaño completo",
+                        children: (0, U.jsx)("img", { src: urls.despues, alt: "Evidencia Después del DVR", className: "bdj-compare-img", loading: "lazy" }),
+                      })
+                      : (0, U.jsx)("div", { className: "bdj-empty", children: "Sin fotografía DESPUÉS" }),
+                  ],
+                }),
+              ],
+            }),
         ],
       }),
     ],
@@ -1322,7 +1322,7 @@ function BandejasEscanerModal({
     }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => {
-        try { track.stop() } catch {}
+        try { track.stop() } catch { }
       })
       streamRef.current = null
     }
@@ -1332,7 +1332,7 @@ function BandejasEscanerModal({
       try {
         if (instancia.isScanning) await instancia.stop()
         instancia.clear()
-      } catch {}
+      } catch { }
     }
   }, [])
 
@@ -1343,7 +1343,7 @@ function BandejasEscanerModal({
         setAvisoLectura("Código demasiado corto para número de serie.")
         return false
       }
-      try { navigator.vibrate?.(70) } catch {}
+      try { navigator.vibrate?.(70) } catch { }
       onDetectado(serie)
       return true
     }
@@ -1353,7 +1353,7 @@ function BandejasEscanerModal({
       setAvisoLectura(`Código leído ("${String(texto).slice(0, 28)}") no tiene formato BASE-AUTOBUS-DX.`)
       return false
     }
-    try { navigator.vibrate?.(70) } catch {}
+    try { navigator.vibrate?.(70) } catch { }
     onDetectado(resultado.codigoQr)
     return true
   }, [modoLectura, onDetectado])
@@ -1432,7 +1432,7 @@ function BandejasEscanerModal({
                   }
                 }
               }
-            } catch {} finally {
+            } catch { } finally {
               leyendo = false
             }
           }, 160)
@@ -1466,7 +1466,7 @@ function BandejasEscanerModal({
               await detenerTodo()
             }
           },
-          () => {}
+          () => { }
         )
         if (!cancelado) setEstadoCamara("activo")
       } catch (err) {
@@ -1490,7 +1490,7 @@ function BandejasEscanerModal({
       const nuevo = !linternaActiva
       await track.applyConstraints({ advanced: [{ torch: nuevo }] })
       setLinternaActiva(nuevo)
-    } catch {}
+    } catch { }
   }
 
   async function escanearDesdeFoto(evento) {
@@ -1782,7 +1782,7 @@ function BandejasModalRegistrarCambio({
       if (!error && data) {
         setEstadoBus(data)
       }
-    } catch {} finally {
+    } catch { } finally {
       setConsultandoBus(false)
     }
   }
@@ -1821,12 +1821,12 @@ function BandejasModalRegistrarCambio({
       const payload = local
         ? { existe: true, ...local }
         : {
-            existe: false,
-            codigo_qr: parsed.codigoQr,
-            base_propietaria: parsed.basePropietaria,
-            tipo_asignacion: parsed.tipoAsignacion,
-            economico_asignado: parsed.economicoAsignado,
-          }
+          existe: false,
+          codigo_qr: parsed.codigoQr,
+          base_propietaria: parsed.basePropietaria,
+          tipo_asignacion: parsed.tipoAsignacion,
+          economico_asignado: parsed.economicoAsignado,
+        }
       if (tipo === "bajado") setInfoDiscoBajado(payload)
       else setInfoDiscoSubido(payload)
       return
@@ -1979,7 +1979,7 @@ function BandejasModalRegistrarCambio({
     evento.preventDefault()
     if (!formularioCompleto || guardando) return
     if (modoDemoSinSesion) {
-      setErrorModal("Estás en sesión demostrativa local sin token de Supabase. Inicia sesión con una clave real para subir evidencias y guardar en base de datos.")
+      setErrorModal("Estás en sesión demostrativa local sin token. Inicia sesión con una clave real para subir evidencias y guardar en base de datos.")
       return
     }
     setGuardando(true)
@@ -2115,23 +2115,23 @@ function BandejasModalRegistrarCambio({
                         className: "bdj-dropdown",
                         children: autobusesFiltrados.length > 0
                           ? autobusesFiltrados.map((b) => (0, U.jsxs)("button", {
-                              type: "button",
-                              onClick: () => elegirAutobus(b),
-                              className: "bdj-dropdown-item",
-                              children: [
-                                (0, U.jsxs)("div", {
-                                  children: [
-                                    (0, U.jsx)("span", { className: "tabular", style: { fontWeight: 700, fontSize: "0.95rem", color: "var(--color-text)" }, children: b.autobus }),
-                                    (0, U.jsxs)("span", { style: { marginLeft: "0.6rem", fontSize: "0.8rem", color: "var(--color-text-muted)" }, children: [b.base || "Sin base", " · ", b.servicio || "Servicio estándar"] }),
-                                  ],
-                                }),
-                                b.ultimo_disco_subido && (0, U.jsx)("span", {
-                                  className: "bdj-pill tabular",
-                                  style: { background: "var(--color-teal-bg)", color: "var(--color-teal)" },
-                                  children: b.ultimo_disco_subido,
-                                }),
-                              ],
-                            }, b.id || b.autobus))
+                            type: "button",
+                            onClick: () => elegirAutobus(b),
+                            className: "bdj-dropdown-item",
+                            children: [
+                              (0, U.jsxs)("div", {
+                                children: [
+                                  (0, U.jsx)("span", { className: "tabular", style: { fontWeight: 700, fontSize: "0.95rem", color: "var(--color-text)" }, children: b.autobus }),
+                                  (0, U.jsxs)("span", { style: { marginLeft: "0.6rem", fontSize: "0.8rem", color: "var(--color-text-muted)" }, children: [b.base || "Sin base", " · ", b.servicio || "Servicio estándar"] }),
+                                ],
+                              }),
+                              b.ultimo_disco_subido && (0, U.jsx)("span", {
+                                className: "bdj-pill tabular",
+                                style: { background: "var(--color-teal-bg)", color: "var(--color-teal)" },
+                                children: b.ultimo_disco_subido,
+                              }),
+                            ],
+                          }, b.id || b.autobus))
                           : (0, U.jsx)("div", { style: { padding: "1rem", textAlign: "center", fontSize: "0.85rem", color: "var(--color-text-muted)" }, children: "No se encontraron autobuses con ese criterio." }),
                       }),
                     ],
@@ -2143,38 +2143,38 @@ function BandejasModalRegistrarCambio({
                       ? (0, U.jsx)("p", { style: { margin: 0, color: "var(--color-text-muted)" }, children: "Verificando último movimiento de bandeja en la unidad…" })
                       : discoEsperado
                         ? (0, U.jsxs)("div", {
-                            style: { display: "flex", flexDirection: "column", gap: "0.3rem" },
-                            children: [
-                              (0, U.jsx)("p", { style: { margin: 0, fontSize: "0.74rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em" }, children: "Último disco registrado como subido en esta unidad" }),
-                              (0, U.jsxs)("div", {
-                                style: { display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: "0.5rem" },
-                                children: [
-                                  (0, U.jsx)("span", { className: "tabular", style: { fontSize: "1.15rem", fontWeight: 700, color: "var(--color-text)" }, children: discoEsperado }),
-                                  estadoBus?.horas_en_unidad != null && (0, U.jsxs)("span", {
-                                    className: "tabular",
-                                    style: { fontSize: "0.8rem", fontWeight: 600 },
-                                    children: ["Tiempo instalado: ", bandejasFormatearHoras(estadoBus.horas_en_unidad)],
-                                  }),
-                                ],
-                              }),
-                              (0, U.jsxs)("p", {
-                                style: { margin: 0, fontSize: "0.8rem", opacity: 0.88 },
-                                children: [
-                                  "Subido el ",
-                                  bandejasFormatearFecha(estadoBus?.ultimo_cambio_at),
-                                  estadoBus?.ultima_base_ejecucion ? ` en base ${estadoBus.ultima_base_ejecucion}` : "",
-                                  estadoBus?.ultimo_tecnico_nombre ? ` por ${estadoBus.ultimo_tecnico_nombre}` : "",
-                                ],
-                              }),
-                            ],
-                          })
+                          style: { display: "flex", flexDirection: "column", gap: "0.3rem" },
+                          children: [
+                            (0, U.jsx)("p", { style: { margin: 0, fontSize: "0.74rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em" }, children: "Último disco registrado como subido en esta unidad" }),
+                            (0, U.jsxs)("div", {
+                              style: { display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: "0.5rem" },
+                              children: [
+                                (0, U.jsx)("span", { className: "tabular", style: { fontSize: "1.15rem", fontWeight: 700, color: "var(--color-text)" }, children: discoEsperado }),
+                                estadoBus?.horas_en_unidad != null && (0, U.jsxs)("span", {
+                                  className: "tabular",
+                                  style: { fontSize: "0.8rem", fontWeight: 600 },
+                                  children: ["Tiempo instalado: ", bandejasFormatearHoras(estadoBus.horas_en_unidad)],
+                                }),
+                              ],
+                            }),
+                            (0, U.jsxs)("p", {
+                              style: { margin: 0, fontSize: "0.8rem", opacity: 0.88 },
+                              children: [
+                                "Subido el ",
+                                bandejasFormatearFecha(estadoBus?.ultimo_cambio_at),
+                                estadoBus?.ultima_base_ejecucion ? ` en base ${estadoBus.ultima_base_ejecucion}` : "",
+                                estadoBus?.ultimo_tecnico_nombre ? ` por ${estadoBus.ultimo_tecnico_nombre}` : "",
+                              ],
+                            }),
+                          ],
+                        })
                         : (0, U.jsxs)("div", {
-                            style: { display: "flex", flexDirection: "column", gap: "0.25rem" },
-                            children: [
-                              (0, U.jsx)("p", { style: { margin: 0, fontSize: "0.8rem", fontWeight: 700, color: "var(--color-text)" }, children: "Sin registro previo de bandeja en esta unidad" }),
-                              (0, U.jsx)("p", { style: { margin: 0, fontSize: "0.8rem", color: "var(--color-text-muted)" }, children: "Este movimiento registrará la trazabilidad inicial del autobús en el sistema." }),
-                            ],
-                          }),
+                          style: { display: "flex", flexDirection: "column", gap: "0.25rem" },
+                          children: [
+                            (0, U.jsx)("p", { style: { margin: 0, fontSize: "0.8rem", fontWeight: 700, color: "var(--color-text)" }, children: "Sin registro previo de bandeja en esta unidad" }),
+                            (0, U.jsx)("p", { style: { margin: 0, fontSize: "0.8rem", color: "var(--color-text-muted)" }, children: "Este movimiento registrará la trazabilidad inicial del autobús en el sistema." }),
+                          ],
+                        }),
                   }),
                 ],
               }),
@@ -2182,13 +2182,13 @@ function BandejasModalRegistrarCambio({
               // PASO 2: FOTO ANTES (Cómo encuentro el DVR) - Habilitado tras elegir autobús
               (0, U.jsx)(BandejasBloqueCapturaFoto, {
                 numeroPaso: 2,
-                titulo: "Foto ANTES (¿Cómo encuentro el DVR?)",
-                descripcion: "Toma una fotografía clara del frente del DVR y sus LEDs antes de intervenir la unidad. Al capturarla se desbloquearán los siguientes pasos.",
-                etiquetaBoton: "Tomar Foto ANTES del DVR",
+                titulo: "Foto de cómo encuentro el DVR)",
+                descripcion: "Toma una fotografía clara del frente del DVR y sus LEDs antes de intervenir la unidad.",
+                etiquetaBoton: "Tomar foto del DVR",
                 foto: fotoAntes,
                 comprimiendo: comprimiendoAntes,
                 bloqueado: !busSeleccionado,
-                mensajeBloqueo: "Selecciona primero el autobús en el Paso 1 para habilitar la captura de Foto ANTES.",
+                mensajeBloqueo: "Selecciona primero el autobús para habilitar la captura de la foto.",
                 onArchivoSeleccionado: (file) => procesarCapturaFoto(file, "antes"),
               }),
 
@@ -2198,7 +2198,7 @@ function BandejasModalRegistrarCambio({
                 children: (0, U.jsx)("p", {
                   className: "bdj-hint",
                   style: { fontWeight: 600, color: "#475569" },
-                  children: "Pasos 3 al 6 ocultos: captura primero la Foto ANTES del estado inicial del DVR para desbloquear el escaneo de bandejas y la verificación.",
+                  children: "Captura la Foto del estado inicial del DVR para desbloquear el escaneo de bandejas y la verificación.",
                 }),
               }),
 
@@ -2212,7 +2212,7 @@ function BandejasModalRegistrarCambio({
                       (0, U.jsxs)("div", {
                         className: "bdj-step-header",
                         children: [
-                          (0, U.jsx)("h4", { className: "bdj-step-title", children: "3. Bandeja que BAJA (Retirada del autobús)" }),
+                          (0, U.jsx)("h4", { className: "bdj-step-title", children: "3. Bandeja que retiras del autobús" }),
                           (0, U.jsxs)("label", {
                             style: { display: "inline-flex", alignItems: "center", gap: "0.45rem", fontSize: "0.8rem", color: "var(--color-text-muted)", cursor: "pointer" },
                             children: [
@@ -2262,14 +2262,14 @@ function BandejasModalRegistrarCambio({
                             children: [
                               discoBajadoQr
                                 ? (0, U.jsx)("button", {
-                                    type: "button",
-                                    onClick: () => {
-                                      setDiscoBajadoQr("")
-                                      setInfoDiscoBajado(null)
-                                    },
-                                    className: "bdj-link-btn bdj-link-danger",
-                                    children: "Limpiar lectura",
-                                  })
+                                  type: "button",
+                                  onClick: () => {
+                                    setDiscoBajadoQr("")
+                                    setInfoDiscoBajado(null)
+                                  },
+                                  className: "bdj-link-btn bdj-link-danger",
+                                  children: "Limpiar lectura",
+                                })
                                 : (0, U.jsx)("span", {}),
                               (0, U.jsx)("button", {
                                 type: "button",
@@ -2295,32 +2295,32 @@ function BandejasModalRegistrarCambio({
                           (0, U.jsx)("p", { style: { margin: 0, fontWeight: 700 }, children: evaluacionCustodia.mensaje }),
                           parsedBajado?.valido || sinBandejaPrevia
                             ? (0, U.jsxs)("div", {
-                                style: { display: "flex", flexDirection: "column", gap: "0.6rem" },
-                                children: [
-                                  (0, U.jsx)("label", {
-                                    style: { fontSize: "0.8rem", fontWeight: 700, color: "var(--color-text)" },
-                                    children: "Motivo de discrepancia en cadena de custodia (Obligatorio):",
-                                  }),
-                                  (0, U.jsx)("div", {
-                                    style: { display: "flex", flexWrap: "wrap", gap: "0.45rem" },
-                                    children: BANDEJAS_MOTIVOS_SUGERIDOS.map((sugerencia) => (0, U.jsx)("button", {
-                                      type: "button",
-                                      onClick: () => setMotivoDiscrepancia(sugerencia),
-                                      style: { padding: "0.35rem 0.7rem", borderRadius: "9999px", background: "#fff", border: "1px solid var(--color-border)", fontSize: "0.75rem", fontWeight: 500, color: "var(--color-text)", cursor: "pointer" },
-                                      children: sugerencia,
-                                    }, sugerencia)),
-                                  }),
-                                  (0, U.jsx)("textarea", {
-                                    rows: 2,
-                                    value: motivoDiscrepancia,
-                                    onChange: (e) => setMotivoDiscrepancia(e.target.value),
-                                    placeholder: "Explica por qué el disco retirado no coincide con el último registrado (mínimo 5 caracteres)…",
-                                    className: "bdj-textarea",
-                                    style: { borderColor: "var(--color-danger)" },
-                                    required: true,
-                                  }),
-                                ],
-                              })
+                              style: { display: "flex", flexDirection: "column", gap: "0.6rem" },
+                              children: [
+                                (0, U.jsx)("label", {
+                                  style: { fontSize: "0.8rem", fontWeight: 700, color: "var(--color-text)" },
+                                  children: "Motivo de discrepancia (Obligatorio):",
+                                }),
+                                (0, U.jsx)("div", {
+                                  style: { display: "flex", flexWrap: "wrap", gap: "0.45rem" },
+                                  children: BANDEJAS_MOTIVOS_SUGERIDOS.map((sugerencia) => (0, U.jsx)("button", {
+                                    type: "button",
+                                    onClick: () => setMotivoDiscrepancia(sugerencia),
+                                    style: { padding: "0.35rem 0.7rem", borderRadius: "9999px", background: "#fff", border: "1px solid var(--color-border)", fontSize: "0.75rem", fontWeight: 500, color: "var(--color-text)", cursor: "pointer" },
+                                    children: sugerencia,
+                                  }, sugerencia)),
+                                }),
+                                (0, U.jsx)("textarea", {
+                                  rows: 2,
+                                  value: motivoDiscrepancia,
+                                  onChange: (e) => setMotivoDiscrepancia(e.target.value),
+                                  placeholder: "Explica por qué el disco retirado no coincide con el último registrado",
+                                  className: "bdj-textarea",
+                                  style: { borderColor: "var(--color-danger)" },
+                                  required: true,
+                                }),
+                              ],
+                            })
                             : null,
                         ],
                       }),
@@ -2331,7 +2331,7 @@ function BandejasModalRegistrarCambio({
                   (0, U.jsxs)("section", {
                     className: "bdj-step-card",
                     children: [
-                      (0, U.jsx)("h4", { className: "bdj-step-title", children: "4. Bandeja que SUBE (Instalada en el autobús)" }),
+                      (0, U.jsx)("h4", { className: "bdj-step-title", children: "4. Bandeja que instalas en el autobús" }),
                       (0, U.jsxs)("div", {
                         className: "bdj-scan-row",
                         children: [
@@ -2357,14 +2357,14 @@ function BandejasModalRegistrarCambio({
                         children: [
                           discoSubidoQr
                             ? (0, U.jsx)("button", {
-                                type: "button",
-                                onClick: () => {
-                                  setDiscoSubidoQr("")
-                                  setInfoDiscoSubido(null)
-                                },
-                                className: "bdj-link-btn bdj-link-danger",
-                                children: "Limpiar lectura",
-                              })
+                              type: "button",
+                              onClick: () => {
+                                setDiscoSubidoQr("")
+                                setInfoDiscoSubido(null)
+                              },
+                              className: "bdj-link-btn bdj-link-danger",
+                              children: "Limpiar lectura",
+                            })
                             : (0, U.jsx)("span", {}),
                           (0, U.jsx)("button", {
                             type: "button",
@@ -2384,7 +2384,7 @@ function BandejasModalRegistrarCambio({
                       mismoDiscoError && (0, U.jsx)("div", {
                         className: "bdj-banner bdj-banner-danger",
                         style: { fontWeight: 600 },
-                        children: "La bandeja que sube no puede ser el mismo disco que se acaba de retirar.",
+                        children: "La bandeja que sube no puede ser el mismo disco que se acaba de retirar. Si no haces cambio, cancela esta operación",
                       }),
 
                       parsedSubido.valido && !mismoDiscoError && infoDiscoSubido && (0, U.jsxs)("div", {
@@ -2395,41 +2395,41 @@ function BandejasModalRegistrarCambio({
                             ? (0, U.jsx)("p", { style: { margin: 0, fontWeight: 700 }, children: "Este disco está marcado como Dañado/Baja y no puede instalarse en una unidad." })
                             : infoDiscoSubido.existe
                               ? (0, U.jsxs)(U.Fragment, {
-                                  children: [
-                                    (0, U.jsxs)("p", {
-                                      style: { margin: 0, fontWeight: 700, color: "var(--color-text)" },
-                                      children: [
-                                        "Disco en catálogo · ",
-                                        infoDiscoSubido.tipo_bandeja || "Bandeja sin especificar",
-                                        " · ",
-                                        infoDiscoSubido.tipo_disco || "Medio sin especificar",
-                                      ],
-                                    }),
-                                    (0, U.jsxs)("p", {
-                                      style: { margin: 0, fontSize: "0.8rem", color: "var(--color-text-muted)" },
-                                      children: [
-                                        infoDiscoSubido.numero_serie_disco ? `S/N: ${infoDiscoSubido.numero_serie_disco} · ` : "",
-                                        "Acumulado: ",
-                                        bandejasFormatearHoras(infoDiscoSubido.horas_uso_acumuladas),
-                                        " · Formateos: ",
-                                        infoDiscoSubido.conteo_formateos ?? 0,
-                                      ],
-                                    }),
-                                  ],
-                                })
+                                children: [
+                                  (0, U.jsxs)("p", {
+                                    style: { margin: 0, fontWeight: 700, color: "var(--color-text)" },
+                                    children: [
+                                      "Disco en catálogo · ",
+                                      infoDiscoSubido.tipo_bandeja || "Bandeja sin especificar",
+                                      " · ",
+                                      infoDiscoSubido.tipo_disco || "Medio sin especificar",
+                                    ],
+                                  }),
+                                  (0, U.jsxs)("p", {
+                                    style: { margin: 0, fontSize: "0.8rem", color: "var(--color-text-muted)" },
+                                    children: [
+                                      infoDiscoSubido.numero_serie_disco ? `S/N: ${infoDiscoSubido.numero_serie_disco} · ` : "",
+                                      "Acumulado: ",
+                                      bandejasFormatearHoras(infoDiscoSubido.horas_uso_acumuladas),
+                                      " · Formateos: ",
+                                      infoDiscoSubido.conteo_formateos ?? 0,
+                                    ],
+                                  }),
+                                ],
+                              })
                               : (0, U.jsxs)("p", {
-                                  style: { margin: 0, fontWeight: 600 },
-                                  children: [
-                                    "Alta rápida automática: el QR es válido (",
-                                    parsedSubido.tipoAsignacion,
-                                    " · Base ",
-                                    parsedSubido.basePropietaria,
-                                    ") y se registrará en tbl_discos al guardar.",
-                                  ],
-                                }),
+                                style: { margin: 0, fontWeight: 600 },
+                                children: [
+                                  "Alta rápida automática: el QR es válido (",
+                                  parsedSubido.tipoAsignacion,
+                                  " · Base ",
+                                  parsedSubido.basePropietaria,
+                                  ") y se registrará en el Control de Bandejas al guardar.",
+                                ],
+                              }),
                           busSeleccionado && parsedSubido.tipoAsignacion === "Fijo" && parsedSubido.economicoAsignado !== busSeleccionado.autobus && !subidoDanadoError && (0, U.jsx)("p", {
                             style: { margin: "0.2rem 0 0 0", fontSize: "0.8rem", fontWeight: 600, color: "var(--color-amber)" },
-                            children: `Aviso operativo: este disco tiene etiqueta Fija del económico ${parsedSubido.economicoAsignado} y se instalará en ${busSeleccionado.autobus}.`,
+                            children: `Aviso: este disco tiene etiqueta Fija del económico ${parsedSubido.economicoAsignado} y se instalará en ${busSeleccionado.autobus}.`,
                           }),
                         ],
                       }),
@@ -2652,7 +2652,7 @@ function BandejasModalGestionDisco({
         setEstatusActualDisco("")
         setEconomicoInstalado("")
       }
-    } catch {}
+    } catch { }
   }
 
   function manejarCambioTipoDisco(valor) {
@@ -2843,49 +2843,49 @@ function BandejasModalGestionDisco({
 
           estaInstaladoEnBus
             ? (0, U.jsxs)("div", {
-                className: "bdj-banner bdj-banner-teal",
-                children: [
-                  (0, U.jsx)("strong", { children: `Instalado actualmente en el autobús ${economicoInstalado}. ` }),
-                  "Puedes guardar su número de serie, tipo de bandeja y medio sin desmontarlo (para cambiar su estatus físico usa «Registrar Cambio»).",
-                ],
-              })
+              className: "bdj-banner bdj-banner-teal",
+              children: [
+                (0, U.jsx)("strong", { children: `Instalado actualmente en el autobús ${economicoInstalado}. ` }),
+                "Puedes guardar su número de serie, tipo de bandeja y medio sin desmontarlo (para cambiar su estatus físico usa «Registrar Cambio»).",
+              ],
+            })
             : (0, U.jsxs)("div", {
-                className: "bdj-two-col",
-                children: [
-                  (0, U.jsxs)("label", {
-                    className: "bdj-field",
-                    children: [
-                      (0, U.jsx)("span", { className: "bdj-label", children: "Estatus operativo" }),
-                      (0, U.jsx)("select", {
-                        value: nuevoEstatus,
-                        onChange: (e) => setNuevoEstatus(e.target.value),
+              className: "bdj-two-col",
+              children: [
+                (0, U.jsxs)("label", {
+                  className: "bdj-field",
+                  children: [
+                    (0, U.jsx)("span", { className: "bdj-label", children: "Estatus operativo" }),
+                    (0, U.jsx)("select", {
+                      value: nuevoEstatus,
+                      onChange: (e) => setNuevoEstatus(e.target.value),
+                      className: "bdj-select",
+                      children: estatusPermitidos.map((est) => (0, U.jsx)("option", { value: est, children: est }, est)),
+                    }),
+                  ],
+                }),
+                (0, U.jsxs)("label", {
+                  className: "bdj-field",
+                  children: [
+                    (0, U.jsx)("span", { className: "bdj-label", children: "Ubicación (Base actual)" }),
+                    listaBases.length > 0
+                      ? (0, U.jsx)("select", {
+                        value: ubicacionBase,
+                        onChange: (e) => setUbicacionBase(e.target.value),
                         className: "bdj-select",
-                        children: estatusPermitidos.map((est) => (0, U.jsx)("option", { value: est, children: est }, est)),
+                        children: listaBases.map((b) => (0, U.jsx)("option", { value: b.clave, children: `${b.clave} — ${b.nombre}` }, b.clave)),
+                      })
+                      : (0, U.jsx)("input", {
+                        type: "text",
+                        maxLength: 4,
+                        value: ubicacionBase,
+                        onChange: (e) => setUbicacionBase(e.target.value.toUpperCase()),
+                        className: "bdj-input tabular",
                       }),
-                    ],
-                  }),
-                  (0, U.jsxs)("label", {
-                    className: "bdj-field",
-                    children: [
-                      (0, U.jsx)("span", { className: "bdj-label", children: "Ubicación (Base actual)" }),
-                      listaBases.length > 0
-                        ? (0, U.jsx)("select", {
-                            value: ubicacionBase,
-                            onChange: (e) => setUbicacionBase(e.target.value),
-                            className: "bdj-select",
-                            children: listaBases.map((b) => (0, U.jsx)("option", { value: b.clave, children: `${b.clave} — ${b.nombre}` }, b.clave)),
-                          })
-                        : (0, U.jsx)("input", {
-                            type: "text",
-                            maxLength: 4,
-                            value: ubicacionBase,
-                            onChange: (e) => setUbicacionBase(e.target.value.toUpperCase()),
-                            className: "bdj-input tabular",
-                          }),
-                    ],
-                  }),
-                ],
-              }),
+                  ],
+                }),
+              ],
+            }),
 
           (0, U.jsxs)("label", {
             className: "bdj-field",
@@ -3465,79 +3465,79 @@ function BandejasModulo() {
                 (0, U.jsx)("tbody", {
                   children: cargando
                     ? (0, U.jsx)("tr", {
-                        children: (0, U.jsx)("td", { colSpan: 9, className: "bdj-empty", children: "Cargando historial de cambios…" }),
-                      })
+                      children: (0, U.jsx)("td", { colSpan: 9, className: "bdj-empty", children: "Cargando historial de cambios…" }),
+                    })
                     : cambiosFiltrados.length > 0
                       ? cambiosFiltrados.map((fila) => (0, U.jsxs)("tr", {
-                          children: [
-                            (0, U.jsx)("td", { className: "tabular", style: { whiteSpace: "nowrap", fontSize: "0.82rem", color: "var(--color-text-muted)" }, children: bandejasFormatearFecha(fila.created_at) }),
-                            (0, U.jsx)("td", { className: "tabular", style: { whiteSpace: "nowrap", fontWeight: 700 }, children: fila.economico }),
-                            (0, U.jsx)("td", { className: "tabular", style: { whiteSpace: "nowrap", fontSize: "0.82rem", fontWeight: 600 }, children: fila.base_ejecucion }),
-                            (0, U.jsxs)("td", {
-                              children: [
-                                (0, U.jsx)("div", { className: "tabular", style: { fontWeight: 600, fontSize: "0.84rem" }, children: fila.disco_bajado_qr || "SIN BANDEJA" }),
-                                fila.disco_bajado_qr && (0, U.jsxs)("div", { className: "tabular", style: { fontSize: "0.76rem", color: "var(--color-text-muted)", marginTop: "0.15rem" }, children: ["+", bandejasFormatearHoras(fila.horas_ciclo_bajado)] }),
-                              ],
-                            }),
-                            (0, U.jsxs)("td", {
-                              children: [
-                                (0, U.jsx)("div", { className: "tabular", style: { fontWeight: 700, fontSize: "0.84rem", color: "#085c52" }, children: fila.disco_subido_qr }),
-                                (0, U.jsx)("div", { style: { fontSize: "0.76rem", color: "var(--color-text-muted)", marginTop: "0.15rem" }, children: fila.disco_formateado ? "Formateado" : "Sin formatear" }),
-                              ],
-                            }),
-                            (0, U.jsxs)("td", {
-                              style: { maxWidth: "250px" },
-                              children: [
-                                (0, U.jsx)("span", {
-                                  className: "bdj-pill",
-                                  style: fila.cadena_custodia_ok
-                                    ? { background: "var(--color-teal-bg)", color: "#085c52" }
-                                    : { background: "var(--color-danger-bg)", color: "var(--color-danger)" },
-                                  children: fila.cadena_custodia_ok ? "Custodia OK" : "Discrepancia",
-                                }),
-                                !fila.cadena_custodia_ok && (0, U.jsxs)("div", {
-                                  style: { marginTop: "0.35rem", fontSize: "0.78rem", color: "var(--color-text-muted)", lineHeight: 1.4 },
-                                  children: [
-                                    fila.disco_esperado_qr ? `Esperado: ${fila.disco_esperado_qr} · ` : "",
-                                    fila.motivo_discrepancia || "",
-                                  ],
-                                }),
-                              ],
-                            }),
-                            (0, U.jsx)("td", {
-                              style: { whiteSpace: "nowrap" },
-                              children: (0, U.jsx)("span", {
+                        children: [
+                          (0, U.jsx)("td", { className: "tabular", style: { whiteSpace: "nowrap", fontSize: "0.82rem", color: "var(--color-text-muted)" }, children: bandejasFormatearFecha(fila.created_at) }),
+                          (0, U.jsx)("td", { className: "tabular", style: { whiteSpace: "nowrap", fontWeight: 700 }, children: fila.economico }),
+                          (0, U.jsx)("td", { className: "tabular", style: { whiteSpace: "nowrap", fontSize: "0.82rem", fontWeight: 600 }, children: fila.base_ejecucion }),
+                          (0, U.jsxs)("td", {
+                            children: [
+                              (0, U.jsx)("div", { className: "tabular", style: { fontWeight: 600, fontSize: "0.84rem" }, children: fila.disco_bajado_qr || "SIN BANDEJA" }),
+                              fila.disco_bajado_qr && (0, U.jsxs)("div", { className: "tabular", style: { fontSize: "0.76rem", color: "var(--color-text-muted)", marginTop: "0.15rem" }, children: ["+", bandejasFormatearHoras(fila.horas_ciclo_bajado)] }),
+                            ],
+                          }),
+                          (0, U.jsxs)("td", {
+                            children: [
+                              (0, U.jsx)("div", { className: "tabular", style: { fontWeight: 700, fontSize: "0.84rem", color: "#085c52" }, children: fila.disco_subido_qr }),
+                              (0, U.jsx)("div", { style: { fontSize: "0.76rem", color: "var(--color-text-muted)", marginTop: "0.15rem" }, children: fila.disco_formateado ? "Formateado" : "Sin formatear" }),
+                            ],
+                          }),
+                          (0, U.jsxs)("td", {
+                            style: { maxWidth: "250px" },
+                            children: [
+                              (0, U.jsx)("span", {
                                 className: "bdj-pill",
-                                style: fila.dvr_grabando
+                                style: fila.cadena_custodia_ok
                                   ? { background: "var(--color-teal-bg)", color: "#085c52" }
                                   : { background: "var(--color-danger-bg)", color: "var(--color-danger)" },
-                                children: fila.dvr_grabando ? "Grabando" : "No graba",
+                                children: fila.cadena_custodia_ok ? "Custodia OK" : "Discrepancia",
                               }),
-                            }),
-                            (0, U.jsx)("td", {
-                              style: { whiteSpace: "nowrap" },
-                              children: fila.foto_antes_url || fila.foto_despues_url
-                                ? (0, U.jsxs)("button", {
-                                    type: "button",
-                                    onClick: () => setRegistroEvidenciaActivo(fila),
-                                    className: "bdj-btn",
-                                    style: { minHeight: "2.05rem", padding: "0.35rem 0.7rem", fontSize: "0.76rem" },
-                                    children: [(0, U.jsx)(BandejasIconoCamara, { size: 14 }), "Antes / Después"],
-                                  })
-                                : (0, U.jsx)("span", { style: { fontSize: "0.78rem", color: "var(--color-text-muted)" }, children: "Sin fotos" }),
-                            }),
-                            (0, U.jsx)("td", { style: { fontSize: "0.82rem", color: "var(--color-text-muted)" }, children: fila.tecnico_nombre || "—" }),
-                          ],
-                        }, fila.id))
-                      : (0, U.jsx)("tr", {
-                          children: (0, U.jsx)("td", {
-                            colSpan: 9,
-                            className: "bdj-empty",
-                            children: hayFiltrosCambios
-                              ? "No hay cambios de bandeja que coincidan con los filtros seleccionados."
-                              : "Aún no hay cambios de bandeja registrados. Usa el botón «Registrar Cambio» para capturar el primero.",
+                              !fila.cadena_custodia_ok && (0, U.jsxs)("div", {
+                                style: { marginTop: "0.35rem", fontSize: "0.78rem", color: "var(--color-text-muted)", lineHeight: 1.4 },
+                                children: [
+                                  fila.disco_esperado_qr ? `Esperado: ${fila.disco_esperado_qr} · ` : "",
+                                  fila.motivo_discrepancia || "",
+                                ],
+                              }),
+                            ],
                           }),
+                          (0, U.jsx)("td", {
+                            style: { whiteSpace: "nowrap" },
+                            children: (0, U.jsx)("span", {
+                              className: "bdj-pill",
+                              style: fila.dvr_grabando
+                                ? { background: "var(--color-teal-bg)", color: "#085c52" }
+                                : { background: "var(--color-danger-bg)", color: "var(--color-danger)" },
+                              children: fila.dvr_grabando ? "Grabando" : "No graba",
+                            }),
+                          }),
+                          (0, U.jsx)("td", {
+                            style: { whiteSpace: "nowrap" },
+                            children: fila.foto_antes_url || fila.foto_despues_url
+                              ? (0, U.jsxs)("button", {
+                                type: "button",
+                                onClick: () => setRegistroEvidenciaActivo(fila),
+                                className: "bdj-btn",
+                                style: { minHeight: "2.05rem", padding: "0.35rem 0.7rem", fontSize: "0.76rem" },
+                                children: [(0, U.jsx)(BandejasIconoCamara, { size: 14 }), "Antes / Después"],
+                              })
+                              : (0, U.jsx)("span", { style: { fontSize: "0.78rem", color: "var(--color-text-muted)" }, children: "Sin fotos" }),
+                          }),
+                          (0, U.jsx)("td", { style: { fontSize: "0.82rem", color: "var(--color-text-muted)" }, children: fila.tecnico_nombre || "—" }),
+                        ],
+                      }, fila.id))
+                      : (0, U.jsx)("tr", {
+                        children: (0, U.jsx)("td", {
+                          colSpan: 9,
+                          className: "bdj-empty",
+                          children: hayFiltrosCambios
+                            ? "No hay cambios de bandeja que coincidan con los filtros seleccionados."
+                            : "Aún no hay cambios de bandeja registrados. Usa el botón «Registrar Cambio» para capturar el primero.",
                         }),
+                      }),
                 }),
               ],
             }),
@@ -3690,83 +3690,83 @@ function BandejasModulo() {
                 (0, U.jsx)("tbody", {
                   children: cargando
                     ? (0, U.jsx)("tr", {
-                        children: (0, U.jsx)("td", { colSpan: 9, className: "bdj-empty", children: "Cargando catálogo de discos…" }),
-                      })
+                      children: (0, U.jsx)("td", { colSpan: 9, className: "bdj-empty", children: "Cargando catálogo de discos…" }),
+                    })
                     : discosFiltrados.length > 0
                       ? discosFiltrados.map((d) => (0, U.jsxs)("tr", {
-                          children: [
-                            (0, U.jsxs)("td", {
-                              children: [
-                                (0, U.jsx)("div", { className: "tabular", style: { whiteSpace: "nowrap", fontWeight: 700, fontSize: "0.84rem" }, children: d.codigo_qr }),
-                                (0, U.jsx)("div", {
-                                  style: { fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "0.15rem" },
-                                  children: d.tipo_asignacion === "Fijo" ? `Fijo (${d.economico_asignado || "—"}) · Prop. ${d.base_propietaria}` : `Comodín · Prop. ${d.base_propietaria}`,
-                                }),
-                              ],
-                            }),
-                            (0, U.jsx)("td", {
-                              style: { fontSize: "0.83rem", fontWeight: 500 },
-                              children: d.tipo_bandeja || (0, U.jsx)("span", { style: { color: "var(--color-amber)", fontSize: "0.78rem" }, children: "Sin definir" }),
-                            }),
-                            (0, U.jsxs)("td", {
-                              children: [
-                                (0, U.jsx)("div", {
-                                  style: { fontSize: "0.83rem", fontWeight: 600 },
-                                  children: d.tipo_disco || (0, U.jsx)("span", { style: { color: "var(--color-amber)", fontWeight: 500, fontSize: "0.78rem" }, children: "Medio pendiente" }),
-                                }),
-                                (0, U.jsx)("div", {
-                                  className: "tabular",
-                                  style: { fontSize: "0.75rem", color: d.numero_serie_disco ? "var(--color-text-muted)" : "var(--color-amber)", marginTop: "0.15rem" },
-                                  children: d.numero_serie_disco ? `S/N: ${d.numero_serie_disco}` : "Sin S/N vinculado",
-                                }),
-                              ],
-                            }),
-                            (0, U.jsx)("td", {
-                              style: { whiteSpace: "nowrap" },
-                              children: (0, U.jsx)("span", {
-                                className: "bdj-pill",
-                                style: bandejasEstiloEstatusDisco(d.estatus_actual),
-                                children: d.estatus_actual,
+                        children: [
+                          (0, U.jsxs)("td", {
+                            children: [
+                              (0, U.jsx)("div", { className: "tabular", style: { whiteSpace: "nowrap", fontWeight: 700, fontSize: "0.84rem" }, children: d.codigo_qr }),
+                              (0, U.jsx)("div", {
+                                style: { fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "0.15rem" },
+                                children: d.tipo_asignacion === "Fijo" ? `Fijo (${d.economico_asignado || "—"}) · Prop. ${d.base_propietaria}` : `Comodín · Prop. ${d.base_propietaria}`,
                               }),
-                            }),
-                            (0, U.jsx)("td", {
-                              className: "tabular",
-                              style: { whiteSpace: "nowrap", fontSize: "0.84rem", fontWeight: 600 },
-                              children: d.estatus_actual === "Instalado en bus"
-                                ? `Bus ${d.economico_actual}`
-                                : `Base ${d.ubicacion_base_actual}`,
-                            }),
-                            (0, U.jsx)("td", {
-                              className: "tabular",
-                              style: { whiteSpace: "nowrap", fontSize: "0.84rem", fontWeight: 700, color: Number(d.horas_uso_acumuladas ?? 0) >= 500 ? "var(--color-amber)" : "inherit" },
-                              children: bandejasFormatearHoras(d.horas_uso_acumuladas),
-                            }),
-                            (0, U.jsx)("td", {
-                              className: "tabular",
-                              style: { whiteSpace: "nowrap", fontSize: "0.84rem", fontWeight: 600, color: (d.conteo_formateos ?? 0) >= 5 ? "var(--color-amber)" : "inherit" },
-                              children: d.conteo_formateos ?? 0,
-                            }),
-                            (0, U.jsx)("td", { className: "tabular", style: { whiteSpace: "nowrap", fontSize: "0.82rem", color: "var(--color-text-muted)" }, children: bandejasFormatearFecha(d.ultimo_movimiento_at) }),
-                            (0, U.jsx)("td", {
-                              style: { whiteSpace: "nowrap" },
-                              children: (0, U.jsx)("button", {
-                                type: "button",
-                                onClick: () => setModalDiscoEstado({ abierto: true, disco: d }),
-                                className: "bdj-link-btn",
-                                children: d.estatus_actual === "Instalado en bus" ? "Editar ficha" : "Editar / Estatus",
-                              }),
-                            }),
-                          ],
-                        }, d.codigo_qr))
-                      : (0, U.jsx)("tr", {
-                          children: (0, U.jsx)("td", {
-                            colSpan: 9,
-                            className: "bdj-empty",
-                            children: hayFiltrosDiscos
-                              ? "No se encontraron discos con los criterios seleccionados."
-                              : "Aún no hay discos catalogados. Se darán de alta automáticamente al registrar cambios o desde «Alta / Ficha Disco».",
+                            ],
                           }),
+                          (0, U.jsx)("td", {
+                            style: { fontSize: "0.83rem", fontWeight: 500 },
+                            children: d.tipo_bandeja || (0, U.jsx)("span", { style: { color: "var(--color-amber)", fontSize: "0.78rem" }, children: "Sin definir" }),
+                          }),
+                          (0, U.jsxs)("td", {
+                            children: [
+                              (0, U.jsx)("div", {
+                                style: { fontSize: "0.83rem", fontWeight: 600 },
+                                children: d.tipo_disco || (0, U.jsx)("span", { style: { color: "var(--color-amber)", fontWeight: 500, fontSize: "0.78rem" }, children: "Medio pendiente" }),
+                              }),
+                              (0, U.jsx)("div", {
+                                className: "tabular",
+                                style: { fontSize: "0.75rem", color: d.numero_serie_disco ? "var(--color-text-muted)" : "var(--color-amber)", marginTop: "0.15rem" },
+                                children: d.numero_serie_disco ? `S/N: ${d.numero_serie_disco}` : "Sin S/N vinculado",
+                              }),
+                            ],
+                          }),
+                          (0, U.jsx)("td", {
+                            style: { whiteSpace: "nowrap" },
+                            children: (0, U.jsx)("span", {
+                              className: "bdj-pill",
+                              style: bandejasEstiloEstatusDisco(d.estatus_actual),
+                              children: d.estatus_actual,
+                            }),
+                          }),
+                          (0, U.jsx)("td", {
+                            className: "tabular",
+                            style: { whiteSpace: "nowrap", fontSize: "0.84rem", fontWeight: 600 },
+                            children: d.estatus_actual === "Instalado en bus"
+                              ? `Bus ${d.economico_actual}`
+                              : `Base ${d.ubicacion_base_actual}`,
+                          }),
+                          (0, U.jsx)("td", {
+                            className: "tabular",
+                            style: { whiteSpace: "nowrap", fontSize: "0.84rem", fontWeight: 700, color: Number(d.horas_uso_acumuladas ?? 0) >= 500 ? "var(--color-amber)" : "inherit" },
+                            children: bandejasFormatearHoras(d.horas_uso_acumuladas),
+                          }),
+                          (0, U.jsx)("td", {
+                            className: "tabular",
+                            style: { whiteSpace: "nowrap", fontSize: "0.84rem", fontWeight: 600, color: (d.conteo_formateos ?? 0) >= 5 ? "var(--color-amber)" : "inherit" },
+                            children: d.conteo_formateos ?? 0,
+                          }),
+                          (0, U.jsx)("td", { className: "tabular", style: { whiteSpace: "nowrap", fontSize: "0.82rem", color: "var(--color-text-muted)" }, children: bandejasFormatearFecha(d.ultimo_movimiento_at) }),
+                          (0, U.jsx)("td", {
+                            style: { whiteSpace: "nowrap" },
+                            children: (0, U.jsx)("button", {
+                              type: "button",
+                              onClick: () => setModalDiscoEstado({ abierto: true, disco: d }),
+                              className: "bdj-link-btn",
+                              children: d.estatus_actual === "Instalado en bus" ? "Editar ficha" : "Editar / Estatus",
+                            }),
+                          }),
+                        ],
+                      }, d.codigo_qr))
+                      : (0, U.jsx)("tr", {
+                        children: (0, U.jsx)("td", {
+                          colSpan: 9,
+                          className: "bdj-empty",
+                          children: hayFiltrosDiscos
+                            ? "No se encontraron discos con los criterios seleccionados."
+                            : "Aún no hay discos catalogados. Se darán de alta automáticamente al registrar cambios o desde «Alta / Ficha Disco».",
                         }),
+                      }),
                 }),
               ],
             }),
