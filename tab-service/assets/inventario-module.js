@@ -205,6 +205,20 @@ function inventarioIccValido(valor) {
   return !valor || /^[A-Za-z0-9]{19,20}$/.test(valor)
 }
 
+async function inventarioCargarTodoPaginado(construirConsulta, paso = 1000) {
+  const acumulado = []
+  let desde = 0
+  while (true) {
+    const { data, error } = await construirConsulta().range(desde, desde + paso - 1)
+    if (error) throw error
+    const lote = data ?? []
+    acumulado.push(...lote)
+    if (lote.length < paso) break
+    desde += paso
+  }
+  return acumulado
+}
+
 function InventarioEquipos() {
   const { usuario } = Uc()
   const [autobuses, setAutobuses] = S.useState([])
@@ -260,29 +274,36 @@ function InventarioEquipos() {
         const historialSimsQuery = puedeVerCatalogoSims
           ? H.from("historial_sims_inventario").select("id,inventario_id,autobus_id,ubicacion,evento,detalle,usuario_id,usuario_nombre,base,created_at").order("created_at", { ascending: false }).limit(200)
           : Promise.resolve({ data: [], error: null })
-        const [busesResult, busesBaseResult, cctvResult, modemResult, inventariosResult, camarasResult, historialSimsResult] = await Promise.all([
+        const [busesResult, busesBaseResult, cctvResult, modemResult, inventariosLista, camarasLista, historialSimsResult] = await Promise.all([
           H.rpc("fn_listar_autobuses_inventario"),
           H.rpc("fn_listar_autobuses_base_inventario"),
           H.from("inventario_catalogos_cctv").select("id,categoria,nombre,activo").order("nombre"),
           H.from("inventario_modelos_modem").select("id,nombre,activo").order("nombre"),
-          H.from("inventario_equipos_instalados").select("*"),
-          H.from("inventario_equipos_camaras").select("inventario_id,catalogo_id,otro_texto"),
+          inventarioCargarTodoPaginado(() =>
+            H.from("inventario_equipos_instalados")
+              .select("*")
+              .order("id", { ascending: true })
+          ),
+          inventarioCargarTodoPaginado(() =>
+            H.from("inventario_equipos_camaras")
+              .select("inventario_id,catalogo_id,otro_texto")
+              .order("inventario_id", { ascending: true })
+              .order("catalogo_id", { ascending: true })
+          ),
           historialSimsQuery,
         ])
         if (busesResult.error) throw busesResult.error
         if (busesBaseResult.error) throw busesBaseResult.error
         if (cctvResult.error) throw cctvResult.error
         if (modemResult.error) throw modemResult.error
-        if (inventariosResult.error) throw inventariosResult.error
-        if (camarasResult.error) throw camarasResult.error
         if (historialSimsResult.error) throw historialSimsResult.error
         if (!vigente) return
         setAutobuses(busesResult.data ?? [])
         setAutobusesBase(busesBaseResult.data ?? [])
         setCatalogoCctv(cctvResult.data ?? [])
         setModelosModem(modemResult.data ?? [])
-        setInventarios(inventariosResult.data ?? [])
-        setCamarasInventario(camarasResult.data ?? [])
+        setInventarios(inventariosLista)
+        setCamarasInventario(camarasLista)
         setHistorialSims(historialSimsResult.data ?? [])
       } catch (cargaError) {
         if (vigente) setError(cargaError.message || "No se pudo cargar el inventario.")
@@ -674,10 +695,22 @@ function InventarioEquipos() {
                   : categoriaVista === "camara_inteligente" ? item?.tiene_camara_inteligente
                     : true
         if (!activo) return []
-        const camarasTexto = item ? (camarasPorInventario.get(item.id) ?? []).map((camara) => {
-          const nombre = catalogoCctvPorId.get(camara.catalogo_id)?.nombre
-          return nombre === "Otro" && camara.otro_texto ? `Otro: ${camara.otro_texto}` : inventarioNombreCamara(nombre || "")
-        }).join(", ") : ""
+        const camarasTexto = item
+          ? [...(camarasPorInventario.get(item.id) ?? [])]
+              .sort((a, b) => {
+                const nomA = catalogoCctvPorId.get(a.catalogo_id)?.nombre || ""
+                const nomB = catalogoCctvPorId.get(b.catalogo_id)?.nombre || ""
+                return inventarioOrdenCamara(nomA) - inventarioOrdenCamara(nomB)
+              })
+              .map((camara) => {
+                const nombre = catalogoCctvPorId.get(camara.catalogo_id)?.nombre
+                return nombre === "Otro" && camara.otro_texto
+                  ? `Otro: ${camara.otro_texto}`
+                  : inventarioNombreCamara(nombre || "")
+              })
+              .filter(Boolean)
+              .join(", ")
+          : ""
         const base = {
           Autobús: autobus.autobus,
           Base: autobus.base || "",

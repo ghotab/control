@@ -823,6 +823,35 @@ function herramientasDescribirMarcaModelo(marca, modelo) {
   return partes.length > 0 ? partes.join(" · ") : ""
 }
 
+const HER_SERIES_COMODIN = new Set([
+  "SN", "S/N", "S-N", "S.N.", "S.N", "SIN SERIE", "SINSERIE", "SIN NUMERO", "SIN NÚMERO",
+  "ND", "N/D", "N-D", "NO DISPONIBLE",
+  "NA", "N/A", "N-A", "NO APLICA", "NO TIENE", "NO VISIBLE", "SIN ETIQUETA",
+  "ILEGIBLE", "BORRADO", "BORRADA",
+  "GENERICO", "GENÉRICO", "GENERICA", "GENÉRICA",
+  "PENDIENTE", "NINGUNO", "NINGUNA",
+  "-", "--", "---", "X", "XX", "XXX",
+])
+
+function herramientasLimpiarSerie(valor) {
+  const limpia = String(valor ?? "").trim().toUpperCase()
+  if (!limpia) return null
+  if (HER_SERIES_COMODIN.has(limpia) || /^0+$/.test(limpia)) return null
+  return limpia
+}
+
+function herramientasTraducirErrorGuardado(err, serieCapturada) {
+  const msg = String(err?.message || err || "")
+  if (msg.includes("idx_tbl_inv_herr_serie_activa_unica") || err?.code === "23505") {
+    const serieLimpia = herramientasLimpiarSerie(serieCapturada)
+    if (serieLimpia) {
+      return `El número de serie «${serieLimpia}» ya está registrado en otra herramienta activa. Verifica que no sea duplicado, o marca «Sin serie visible / Genérico» si no cuenta con serie única.`
+    }
+    return "Ya existe un registro activo con ese identificador único."
+  }
+  return msg || "No se pudo guardar el registro."
+}
+
 function HerramientasIconoCamara({ size = 16 }) {
   return (0, U.jsxs)("svg", {
     width: size,
@@ -1763,6 +1792,7 @@ function HerramientasModalDespachoJefe({
   const [marcaAsignada, setMarcaAsignada] = S.useState("")
   const [modeloAsignado, setModeloAsignado] = S.useState("")
   const [serieAsignada, setSerieAsignada] = S.useState("")
+  const [sinSerieDespacho, setSinSerieDespacho] = S.useState(false)
   const [resolucionAnterior, setResolucionAnterior] = S.useState("No aplica")
   const [origenEnvio, setOrigenEnvio] = S.useState("TOCC")
   const [destinoEnvio, setDestinoEnvio] = S.useState("")
@@ -1784,6 +1814,7 @@ function HerramientasModalDespachoJefe({
     setMarcaAsignada(solicitud.marca_asignada || "")
     setModeloAsignado(solicitud.modelo_asignado || "")
     setSerieAsignada(solicitud.serie_asignada || "")
+    setSinSerieDespacho(false)
     setResolucionAnterior(solicitud.resolucion_anterior || "No aplica")
     setOrigenEnvio(solicitud.origen_envio || "TOCC")
     setDestinoEnvio(solicitud.destino_envio || solicitud.base_solicitante || "")
@@ -1798,6 +1829,7 @@ function HerramientasModalDespachoJefe({
 
   const conceptoFinal = catalogoActivo.find((c) => c.id === catalogoEntregadoId) || null
   const esSeriado = conceptoFinal?.tipo_control === "SERIADO"
+  const esGranelDespacho = conceptoFinal?.tipo_control === "GRANEL"
 
   async function guardarNuevoConceptoRapido() {
     if (nuevoCatNombre.trim().length < 3) {
@@ -1836,8 +1868,8 @@ function HerramientasModalDespachoJefe({
       setError("Selecciona o da de alta en el catálogo el concepto definitivo que vas a enviar.")
       return
     }
-    if (esSeriado && !serieAsignada.trim()) {
-      setError(`«${conceptoFinal.nombre}» es de control SERIADO: captura el número de serie físico antes de enviar.`)
+    if (esSeriado && !sinSerieDespacho && !serieAsignada.trim()) {
+      setError(`«${conceptoFinal.nombre}» es de control SERIADO: captura el número de serie físico o marca «Sin serie visible / Genérico».`)
       return
     }
     if (!origenEnvio.trim() || !destinoEnvio.trim() || !folioCartaPorte.trim() || !horaSalida) {
@@ -1847,12 +1879,18 @@ function HerramientasModalDespachoJefe({
 
     setGuardando(true)
     try {
+      const serieParaRpc = esGranelDespacho
+        ? null
+        : sinSerieDespacho
+          ? "SIN SERIE"
+          : (serieAsignada.trim().toUpperCase() || null)
+
       const { data, error: err } = await H.rpc("fn_herramientas_despachar_envio", {
         p_solicitud_id: solicitud.id,
         p_catalogo_entregado_id: catalogoEntregadoId,
         p_marca_asignada: marcaAsignada.trim() || null,
         p_modelo_asignado: modeloAsignado.trim() || null,
-        p_serie_asignada: serieAsignada.trim().toUpperCase() || null,
+        p_serie_asignada: serieParaRpc,
         p_resolucion_anterior: resolucionAnterior,
         p_origen_envio: origenEnvio.trim().toUpperCase(),
         p_destino_envio: destinoEnvio.trim().toUpperCase(),
@@ -1864,7 +1902,7 @@ function HerramientasModalDespachoJefe({
       if (err) throw err
       onDespachada(data)
     } catch (err) {
-      setError(err?.message || "Error al registrar el despacho.")
+      setError(herramientasTraducirErrorGuardado(err, serieAsignada))
     } finally {
       setGuardando(false)
     }
@@ -2020,20 +2058,44 @@ function HerramientasModalDespachoJefe({
                       }),
                     ],
                   }),
-                  (0, U.jsxs)("label", {
+                  (0, U.jsxs)("div", {
                     className: "her-field",
                     children: [
                       (0, U.jsx)("span", {
                         className: "her-label",
-                        children: esSeriado ? "Número de Serie (Obligatorio)" : "Número de Serie (Opcional)",
+                        children: esGranelDespacho
+                          ? "Número de Serie (No aplica)"
+                          : esSeriado
+                            ? "Número de Serie"
+                            : "Número de Serie (Opcional)",
                       }),
                       (0, U.jsx)("input", {
                         type: "text",
-                        value: serieAsignada,
+                        disabled: esGranelDespacho || sinSerieDespacho,
+                        value: esGranelDespacho || sinSerieDespacho ? "" : serieAsignada,
                         onChange: (e) => setSerieAsignada(e.target.value.toUpperCase()),
-                        placeholder: esSeriado ? "S/N obligatorio…" : "S/N si aplica…",
-                        required: esSeriado,
+                        placeholder: esGranelDespacho
+                          ? "No aplica en GRANEL"
+                          : sinSerieDespacho
+                            ? "Se registrará sin serie"
+                            : esSeriado
+                              ? "Capturar serie única…"
+                              : "Opcional…",
                         className: "her-input tabular",
+                      }),
+                      !esGranelDespacho && (0, U.jsxs)("label", {
+                        style: { display: "inline-flex", alignItems: "center", gap: "0.4rem", fontSize: "0.76rem", color: "#475569", cursor: "pointer", marginTop: "0.15rem" },
+                        children: [
+                          (0, U.jsx)("input", {
+                            type: "checkbox",
+                            checked: sinSerieDespacho,
+                            onChange: (e) => {
+                              setSinSerieDespacho(e.target.checked)
+                              if (e.target.checked) setSerieAsignada("")
+                            },
+                          }),
+                          "Sin serie visible / Genérico",
+                        ],
                       }),
                     ],
                   }),
@@ -2473,6 +2535,7 @@ function HerramientasModalFichaInventario({
   const [marca, setMarca] = S.useState("")
   const [modelo, setModelo] = S.useState("")
   const [numeroSerie, setNumeroSerie] = S.useState("")
+  const [sinSerie, setSinSerie] = S.useState(false)
   const [cantidad, setCantidad] = S.useState(1)
   const [estatus, setEstatus] = S.useState("Activo")
   const [estadoKit, setEstadoKit] = S.useState("Completo")
@@ -2495,7 +2558,8 @@ function HerramientasModalFichaInventario({
     setResponsableId(itemEditar?.responsable_id || "")
     setMarca(itemEditar?.marca || "")
     setModelo(itemEditar?.modelo || "")
-    setNumeroSerie(itemEditar?.numero_serie || "")
+    setNumeroSerie(herramientasLimpiarSerie(itemEditar?.numero_serie) || "")
+    setSinSerie(Boolean(itemEditar && !herramientasLimpiarSerie(itemEditar?.numero_serie)))
     setCantidad(itemEditar?.cantidad || 1)
     setEstatus(itemEditar?.estatus || "Activo")
     setEstadoKit(itemEditar?.estado_kit || "Completo")
@@ -2513,6 +2577,7 @@ function HerramientasModalFichaInventario({
   const conceptoSel = catalogo.find((c) => c.id === catalogoId) || null
   const esKit = conceptoSel?.tipo_control === "KIT"
   const esSeriado = conceptoSel?.tipo_control === "SERIADO"
+  const esGranel = conceptoSel?.tipo_control === "GRANEL"
 
   const usuariosDeBase = usuariosOperativos.filter((u) => {
     const basesU = Array.isArray(u.Bases) && u.Bases.length > 0 ? u.Bases : u.Base ? [u.Base] : []
@@ -2526,8 +2591,8 @@ function HerramientasModalFichaInventario({
       setError("Selecciona el concepto del catálogo.")
       return
     }
-    if (esSeriado && !numeroSerie.trim()) {
-      setError("Este concepto es SERIADO; indica el número de serie.")
+    if (esSeriado && !sinSerie && !numeroSerie.trim()) {
+      setError("Ingresa el número de serie del equipo o marca «Sin serie visible / Genérico» si no lo trae.")
       return
     }
     if (esKit && estadoKit === "Incompleto" && detalleFaltantes.trim().length < 3) {
@@ -2537,13 +2602,14 @@ function HerramientasModalFichaInventario({
 
     setGuardando(true)
     try {
+      const serieNormalizada = esGranel || sinSerie ? null : herramientasLimpiarSerie(numeroSerie)
       const payload = {
         catalogo_id: catalogoId,
         base_operativa: baseOperativa,
         responsable_id: responsableId || null,
         marca: marca.trim() || null,
         modelo: modelo.trim() || null,
-        numero_serie: numeroSerie.trim().toUpperCase() || null,
+        numero_serie: serieNormalizada,
         cantidad: esSeriado || esKit ? 1 : Math.max(1, Number(cantidad) || 1),
         estatus,
         estado_kit: esKit ? estadoKit : null,
@@ -2567,7 +2633,7 @@ function HerramientasModalFichaInventario({
         onGuardado(data)
       }
     } catch (err) {
-      setError(err?.message || "No se pudo guardar el registro de inventario.")
+      setError(herramientasTraducirErrorGuardado(err, numeroSerie))
     } finally {
       setGuardando(false)
     }
@@ -2730,11 +2796,39 @@ function HerramientasModalFichaInventario({
                         (0, U.jsx)("input", { type: "text", value: modelo, onChange: (e) => setModelo(e.target.value), placeholder: "Ej. DCD778", className: "her-input tabular" }),
                       ],
                     }),
-                    (0, U.jsxs)("label", {
+                    (0, U.jsxs)("div", {
                       className: "her-field",
                       children: [
-                        (0, U.jsx)("span", { className: "her-label", children: esSeriado ? "Número de Serie *" : "Número de Serie" }),
-                        (0, U.jsx)("input", { type: "text", value: numeroSerie, onChange: (e) => setNumeroSerie(e.target.value.toUpperCase()), placeholder: "S/N…", className: "her-input tabular" }),
+                        (0, U.jsx)("span", {
+                          className: "her-label",
+                          children: esGranel ? "Número de Serie (No aplica)" : esSeriado ? "Número de Serie" : "Número de Serie (Opcional)",
+                        }),
+                        (0, U.jsx)("input", {
+                          type: "text",
+                          disabled: esGranel || sinSerie,
+                          value: esGranel || sinSerie ? "" : numeroSerie,
+                          onChange: (e) => setNumeroSerie(e.target.value.toUpperCase()),
+                          placeholder: esGranel
+                            ? "No aplica en GRANEL"
+                            : sinSerie
+                              ? "Se guardará sin serie"
+                              : "Ej. 081576",
+                          className: "her-input tabular",
+                        }),
+                        !esGranel && (0, U.jsxs)("label", {
+                          style: { display: "inline-flex", alignItems: "center", gap: "0.4rem", fontSize: "0.76rem", color: "#475569", cursor: "pointer", marginTop: "0.15rem" },
+                          children: [
+                            (0, U.jsx)("input", {
+                              type: "checkbox",
+                              checked: sinSerie,
+                              onChange: (e) => {
+                                setSinSerie(e.target.checked)
+                                if (e.target.checked) setNumeroSerie("")
+                              },
+                            }),
+                            "Sin serie visible / Genérico",
+                          ],
+                        }),
                       ],
                     }),
                   ],
