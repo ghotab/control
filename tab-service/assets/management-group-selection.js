@@ -16,19 +16,28 @@ function kG({ titulo, ayuda, filas, seleccion, alternar, children }) {
     }
   }
 
-  const renderFila = (fila, grupo = null, seleccionarGrupo = false) =>
+  let claveReservaActiva = null
+  if (agruparExtraccion && seleccion.length > 0) {
+    for (const [clave, items] of grupos.entries()) {
+      if (items.some((item) => seleccion.includes(item.id))) {
+        claveReservaActiva = clave
+        break
+      }
+    }
+  }
+
+  const renderFila = (fila, enGrupo = false, bloqueado = false) =>
     (0, U.jsxs)("label", {
-      className: `flex items-center gap-2 text-sm py-1.5 border-b border-[var(--color-border)] last:border-b-0 ${grupo ? "ml-6 pl-3 border-l-2 border-[var(--color-border)]" : ""}`,
+      style: { cursor: bloqueado ? "not-allowed" : "pointer" },
+      className: `flex items-center gap-2 text-sm py-1.5 border-b border-[var(--color-border)] last:border-b-0 ${enGrupo ? "ml-6 pl-3 border-l-2 border-[var(--color-border)]" : ""}`,
       children: [
         (0, U.jsx)("input", {
           type: "checkbox",
+          disabled: bloqueado,
           checked: seleccion.includes(fila.id),
           onChange: () => {
-            if (!seleccionarGrupo) return alternar(fila.id)
-            const marcado = !seleccion.includes(fila.id)
-            grupo.forEach((item) => {
-              if (seleccion.includes(item.id) !== marcado) alternar(item.id)
-            })
+            if (bloqueado) return
+            alternar(fila.id)
           },
         }),
         (0, U.jsx)("span", { className: "tabular font-medium", children: fila.folio }),
@@ -44,8 +53,12 @@ function kG({ titulo, ayuda, filas, seleccion, alternar, children }) {
   const lista = agrupar
     ? (0, U.jsx)("div", {
       className: "space-y-3 mb-3",
-      children: Array.from(grupos.entries()).map(([clave, items]) =>
-        (0, U.jsxs)("div", {
+      children: Array.from(grupos.entries()).map(([clave, items]) => {
+        const bloqueadoPorOtraReserva = Boolean(
+          agruparExtraccion && claveReservaActiva !== null && claveReservaActiva !== clave
+        )
+        return (0, U.jsxs)("div", {
+          style: bloqueadoPorOtraReserva ? { opacity: 0.45, transition: "opacity 0.15s ease" } : { transition: "opacity 0.15s ease" },
           className: "border-b border-[var(--color-border)] pb-3 last:border-b-0",
           children: [
             (0, U.jsx)("p", {
@@ -60,12 +73,15 @@ function kG({ titulo, ayuda, filas, seleccion, alternar, children }) {
                 ],
             }),
             (0, U.jsxs)("label", {
+              style: { cursor: bloqueadoPorOtraReserva ? "not-allowed" : "pointer" },
               className: "mt-1 mb-1 flex items-center gap-2 text-xs text-[var(--color-text-muted)]",
               children: [
                 (0, U.jsx)("input", {
                   type: "checkbox",
+                  disabled: bloqueadoPorOtraReserva,
                   checked: items.every((item) => seleccion.includes(item.id)),
                   onChange: (event) => {
+                    if (bloqueadoPorOtraReserva) return
                     const marcado = event.target.checked
                     items.forEach((item) => {
                       if (seleccion.includes(item.id) !== marcado) alternar(item.id)
@@ -75,14 +91,16 @@ function kG({ titulo, ayuda, filas, seleccion, alternar, children }) {
                 (0, U.jsx)("span", {
                   children: agruparEnvio
                     ? "Seleccionar todas las refacciones de esta base"
-                    : "Seleccionar todos los componentes del grupo",
+                    : bloqueadoPorOtraReserva
+                      ? "Seleccionar todos los componentes del grupo (desmarca la reserva activa para cambiar)"
+                      : "Seleccionar todos los componentes del grupo",
                 }),
               ],
             }),
-            items.map((fila) => renderFila(fila, items, agruparExtraccion)),
+            items.map((fila) => renderFila(fila, true, bloqueadoPorOtraReserva)),
           ],
-        }, clave),
-      ),
+        }, clave)
+      }),
     })
     : (0, U.jsx)("div", {
       className: "space-y-1 mb-3",
@@ -179,9 +197,31 @@ void (async () => {
       ".eq(`estado`,`Autorizada`)",
     )
     if (consultaAutorizadas === consultaExportacion[0]) {
-      throw new Error("No se pudo limitar la exportaci\u00f3n a solicitudes autorizadas")
+      throw new Error("No se pudo limitar la exportación a solicitudes autorizadas")
     }
     codigo = codigo.replace(consultaExportacion[0], consultaAutorizadas)
+
+    // Permitir que las solicitudes de refacción creadas por Coordinador pasen directo a Pendiente por Autorizar
+    const patronInsertSolref = "async function oG(e){let{data:t,error:n}=await H.from(`solicitudes_refaccion`).insert(e).select(`folio`).single();if(n)throw n;return t}"
+    if (!codigo.includes(patronInsertSolref)) throw new Error("No se encontró oG() de solicitudes_refaccion")
+    codigo = codigo.replace(
+      patronInsertSolref,
+      "async function oG(e){let{data:t,error:n}=await H.from(`solicitudes_refaccion`).insert(e).select(`folio, estado`).single();if(n)throw n;return t}"
+    )
+
+    const patronPayloadSolref = "canje_metodo:m.enviaCanje?m.canjeMetodo:null});w({tipo:`ok`,texto:`Solicitud creada — folio ${a.folio}`}),h(cG),d([])"
+    if (!codigo.includes(patronPayloadSolref)) throw new Error("No se encontró el envío de nueva solicitud de refacción")
+    codigo = codigo.replace(
+      patronPayloadSolref,
+      "canje_metodo:m.enviaCanje?m.canjeMetodo:null,...(e?.Nivel===`coordinador`?{estado:`Pendiente por Autorizar`,coordinador_id:e.id_usuario,coordinador_fecha:new Date().toISOString(),...(m.urgencia?{urgencia:m.urgencia}:{})}:{})});w({tipo:`ok`,texto:`Solicitud creada — folio ${a.folio}${a.estado===`Pendiente por Autorizar`?` (enviada directo a Pendiente por Autorizar)`:``}`}),h(cG),d([])"
+    )
+
+    const patronBotonCrearSolref = "(0,U.jsx)(`button`,{type:`submit`,disabled:b,className:`w-full rounded-lg bg-[var(--color-navy)] text-white font-medium py-3.5 text-base hover:bg-[var(--color-navy-light)] transition-colors disabled:opacity-50`,children:b?`Guardando…`:`Crear solicitud`})"
+    if (!codigo.includes(patronBotonCrearSolref)) throw new Error("No se encontró el botón Crear solicitud en Refacciones")
+    codigo = codigo.replace(
+      patronBotonCrearSolref,
+      `e?.Nivel===\`coordinador\`&&(0,U.jsxs)(\`div\`,{className:\`bg-[var(--color-bg)] rounded-xl p-4 space-y-2\`,children:[(0,U.jsx)(\`p\`,{className:\`text-sm font-medium text-[var(--color-text)]\`,children:\`Urgencia de la solicitud (pasa directo a Pendiente por Autorizar)\`}),(0,U.jsx)(\`div\`,{className:\`flex gap-2\`,children:[\`Ordinaria\`,\`Urgente\`,\`Cr\\u00edtica\`].map(t=>{let n=m.urgencia||(u.find(e=>e.id===m.componenteId)?.urgencia_sugerida||\`Ordinaria\`);return(0,U.jsx)(\`button\`,{type:\`button\`,onClick:()=>O(\`urgencia\`,t),className:\`flex-1 rounded-lg py-2.5 text-sm font-medium border \${n===t?\`bg-[var(--color-navy)] text-white border-[var(--color-navy)]\`:\`border-[var(--color-border)] text-[var(--color-text)] bg-white\`}\`,children:t},t)})})]}),${patronBotonCrearSolref}`
+    )
 
     const patronDemoAuth = "if(localStorage.getItem(Bc)===`true`){e&&n(`demo`);return}"
     if (codigo.includes(patronDemoAuth)) {
