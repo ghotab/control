@@ -145,6 +145,11 @@ void (async () => {
     const codigoReserva = await respuestaReserva.text()
     if (!codigoReserva.includes("function BotonGestionReservas(")) throw new Error("No se encontró el componente Gestión de Reservas esperado")
 
+    const respuestaAuditoriaRef = await fetch(new URL(`./auditoria-refacciones-module.js?t=${Date.now()}`, import.meta.url))
+    if (!respuestaAuditoriaRef.ok) throw new Error(`No se pudo cargar Auditoría de Refacciones (${respuestaAuditoriaRef.status})`)
+    const codigoAuditoriaRef = await respuestaAuditoriaRef.text()
+    if (!codigoAuditoriaRef.includes("function BotonAuditoriaRefacciones(")) throw new Error("No se encontró el componente Auditoría de Refacciones esperado")
+
     const respuestaBandejas = await fetch(new URL(`./bandejas-module.js?t=${Date.now()}`, import.meta.url))
     if (!respuestaBandejas.ok) throw new Error(`No se pudo cargar Bandejas (${respuestaBandejas.status})`)
     const codigoBandejas = await respuestaBandejas.text()
@@ -155,45 +160,58 @@ void (async () => {
     const codigoHerramientas = await respuestaHerramientas.text()
     if (!codigoHerramientas.includes("function HerramientasModulo()")) throw new Error("No se encontró el componente Herramientas esperado")
 
-    const patronLogin = /function qc\(\)\{[\s\S]*?\}async function Jc\(/
+    const patronLogin = /function\s+qc\(\)\s*\{[\s\S]*?\}\s*async\s+function\s+Jc\(/
     if (!patronLogin.test(codigo)) throw new Error("No se encontró el login esperado en el bundle")
     codigo = codigo.replace(patronLogin, `${codigoLogin.trim()}\nasync function Jc(`)
 
-    const patron = /function kG\(\{titulo:e,ayuda:t,filas:n,seleccion:r,alternar:i,children:a\}\)\{[\s\S]*?\}function AG\(/
+    const patron = /function\s+kG\(\{\s*titulo:\s*e,\s*ayuda:\s*t,\s*filas:\s*n,\s*seleccion:\s*r,\s*alternar:\s*i,\s*children:\s*a\s*\}\)\s*\{[\s\S]*?\}\s*function\s+AG\(/
     if (!patron.test(codigo)) throw new Error("No se encontr\u00f3 el componente de gesti\u00f3n esperado")
 
-    codigo = codigo.replace(patron, () => `${kG.toString()}function AG(`)
+    codigo = codigo.replace(patron, () => `${kG.toString()}\nfunction AG(`)
 
-    const marcadorGestion = "_l={to:`/tecnico/gestor`,label:`Gestión`};function vl(){"
-    if (!codigo.includes(marcadorGestion)) throw new Error("No se encontró la navegación de Gestión esperada")
-    codigo = codigo.replace(marcadorGestion, "_l={to:`/tecnico/gestor`,label:`Gestión`},_i={to:`/tecnico/inventario`,label:`Inventario`},__navBandejas={to:`/tecnico/bandejas`,label:`Bandejas`},__navHerramientas={to:`/tecnico/herramientas`,label:`Herramientas`};function vl(){")
+    const patronMarcadorGestion = /_l\s*=\s*\{\s*to:\s*`\/tecnico\/gestor`,\s*label:\s*`Gestión`\s*\};\s*function\s+vl\(\)\s*\{/
+    if (!patronMarcadorGestion.test(codigo)) throw new Error("No se encontró la navegación de Gestión esperada")
+    codigo = codigo.replace(patronMarcadorGestion, "_l={to:`/tecnico/gestor`,label:`Gestión`},_i={to:`/tecnico/inventario`,label:`Inventario`},__navBandejas={to:`/tecnico/bandejas`,label:`Bandejas`},__navHerramientas={to:`/tecnico/herramientas`,label:`Herramientas`};function vl(){")
 
-    const patronNavegacion = "let{usuario:e,alcance:t,logout:n}=Uc(),r=t===`gestor`?[...gl,_l]:gl;"
+    const patronNavegacion = /let\s*\{\s*usuario:\s*e,\s*alcance:\s*t,\s*logout:\s*n\s*\}\s*=\s*Uc\(\),\s*r\s*=\s*t\s*===\s*`gestor`\s*\?\s*\[\.\.\.gl,\s*_l\]\s*:\s*gl;/
     const navegacionAuxiliar = "let{usuario:e,alcance:t,logout:n}=Uc(),r=e?.Nivel===`auxiliar`?[gl[0],__navBandejas,_l,_i,__navHerramientas]:t===`gestor`?[gl[0],gl[1],__navBandejas,gl[2],_l,...(e?.Nivel===`analista`?[]:[_i,__navHerramientas])]:e?.Nivel===`analista`?[gl[0],gl[1],__navBandejas,gl[2],__navHerramientas]:[gl[0],gl[1],__navBandejas,gl[2],_i,__navHerramientas];"
-    if (!codigo.includes(patronNavegacion)) throw new Error("No se encontr\u00f3 la navegaci\u00f3n esperada")
+    if (!patronNavegacion.test(codigo)) throw new Error("No se encontr\u00f3 la navegaci\u00f3n esperada")
     codigo = codigo.replace(patronNavegacion, navegacionAuxiliar)
 
-    const opcionCertificaciones = ",{to:`/tecnico/certificaciones`,label:`Certificaciones`}"
-    if (!codigo.includes(opcionCertificaciones)) throw new Error("No se encontr\u00f3 la opci\u00f3n Certificaciones esperada")
+    const opcionCertificaciones = /,\s*\{\s*to:\s*`\/tecnico\/certificaciones`,\s*label:\s*`Certificaciones`\s*\}/
+    if (!opcionCertificaciones.test(codigo)) throw new Error("No se encontr\u00f3 la opci\u00f3n Certificaciones esperada")
     codigo = codigo.replace(opcionCertificaciones, "")
 
-    const marcadorRutaGestion = "(0,U.jsx)(zt,{path:`gestor`,element:(0,U.jsx)(AG,{})})"
-    if (!codigo.includes(marcadorRutaGestion)) throw new Error("No se encontró la ruta de Gestión esperada")
-    codigo = codigo.replace(marcadorRutaGestion, `${marcadorRutaGestion},(0,U.jsx)(zt,{path:\`inventario\`,element:(0,U.jsx)(InventarioEquipos,{})}),(0,U.jsx)(zt,{path:\`bandejas\`,element:(0,U.jsx)(BandejasModulo,{})}),(0,U.jsx)(zt,{path:\`herramientas\`,element:(0,U.jsx)(HerramientasModulo,{})})`)
-    const marcadorRouter = "function NG(){"
-    if (!codigo.includes(marcadorRouter)) throw new Error("No se encontró el inicio del router esperado")
-    codigo = codigo.replace(marcadorRouter, () => `${codigoInventario}\n${codigoBandejas}\n${codigoHerramientas}\n${codigoReserva}\n${marcadorRouter}`)
+    const patronRutaGestion = /\(0,\s*U\.jsx\)\(zt,\s*\{\s*path:\s*`gestor`,\s*element:\s*\(0,\s*U\.jsx\)\(AG,\s*\{\}\)\s*\}\)/
+    if (!patronRutaGestion.test(codigo)) throw new Error("No se encontró la ruta de Gestión esperada")
+    codigo = codigo.replace(patronRutaGestion, (match) => `${match},(0,U.jsx)(zt,{path:\`inventario\`,element:(0,U.jsx)(InventarioEquipos,{})}),(0,U.jsx)(zt,{path:\`bandejas\`,element:(0,U.jsx)(BandejasModulo,{})}),(0,U.jsx)(zt,{path:\`herramientas\`,element:(0,U.jsx)(HerramientasModulo,{})})`)
 
-    const patronBotonExportar = /r&&\(0,U\.jsx\)\(`button`,{onClick:F,disabled:j,className:`rounded-lg border border-\[var\(--color-border\)\] text-\[var\(--color-text\)\] text-sm font-medium px-4 py-2 disabled:opacity-50`,children:j\?`Exportando[\s\S]`:`Exportar CSV`}\)/
+    const patronMarcadorRouter = /function\s+NG\(\)\s*\{/
+    if (!patronMarcadorRouter.test(codigo)) throw new Error("No se encontró el inicio del router esperado")
+    codigo = codigo.replace(patronMarcadorRouter, (match) => `${codigoInventario}\n${codigoBandejas}\n${codigoHerramientas}\n${codigoReserva}\n${codigoAuditoriaRef}\n${match}`)
+
+    const patronBotonExportar = /r\s*&&\s*\(0,\s*U\.jsx\)\(`button`,\s*\{\s*onClick:\s*F,\s*disabled:\s*j,\s*className:\s*`rounded-lg border border-\[var\(--color-border\)\] text-\[var\(--color-text\)\] text-sm font-medium px-4 py-2 disabled:opacity-50`,\s*children:\s*j\s*\?\s*`Exportando[\s\S]`\s*:\s*`Exportar CSV`\s*\}\)/
     if (!patronBotonExportar.test(codigo)) throw new Error("No se encontró el botón de exportación en Refacciones")
-    codigo = codigo.replace(patronBotonExportar, (match) => `r&&(0,U.jsx)(BotonGestionReservas,{alActualizar:P}),${match}`)
+    codigo = codigo.replace(patronBotonExportar, (match) => `r&&(0,U.jsx)(BotonAuditoriaRefacciones,{}),r&&(0,U.jsx)(BotonGestionReservas,{alActualizar:P}),${match}`)
 
-    const patronExportacion = /async function qW\(\)\{[\s\S]*?\}async function JW\(/
+    const patronAlertasRef = /\(0,\s*U\.jsx\)\(gG,\s*\{\}\)/
+    if (!patronAlertasRef.test(codigo)) throw new Error("No se encontró el bloque de alertas en Refacciones")
+    codigo = codigo.replace(patronAlertasRef, (match) => `r&&(0,U.jsx)(BannerAlertaExtraidosSinEnviar,{}),${match}`)
+
+    const patronDetalleAcciones = /DG\.includes\(r\.estado\)\s*\?\s*`Esto lo gestiona el almacén — no requiere acción tuya\.`\s*:\s*`Sin acciones pendientes para tu rol en este momento\.`\s*\}\)\]\s*\}\)/
+    if (patronDetalleAcciones.test(codigo)) {
+      codigo = codigo.replace(
+        patronDetalleAcciones,
+        (match) => `${match},[\`jefe\`,\`gerente\`].includes(n?.Nivel)&&(0,U.jsx)(BloqueCicloIndividualRefaccion,{solicitudId:r.id})`
+      )
+    }
+
+    const patronExportacion = /async\s+function\s+qW\(\)\s*\{[\s\S]*?\}\s*async\s+function\s+JW\(/
     const consultaExportacion = codigo.match(patronExportacion)
     if (!consultaExportacion) throw new Error("No se encontr\u00f3 la consulta de exportaci\u00f3n esperada")
 
     const consultaAutorizadas = consultaExportacion[0].replace(
-      /\.in\(`estado`,\[`Autorizada`,[^\]]+\]\)/,
+      /\.in\(`estado`,\s*\[`Autorizada`,[^\]]+\]\)/,
       ".eq(`estado`,`Autorizada`)",
     )
     if (consultaAutorizadas === consultaExportacion[0]) {
@@ -202,43 +220,43 @@ void (async () => {
     codigo = codigo.replace(consultaExportacion[0], consultaAutorizadas)
 
     // Permitir que las solicitudes de refacción creadas por Coordinador pasen directo a Pendiente por Autorizar
-    const patronInsertSolref = "async function oG(e){let{data:t,error:n}=await H.from(`solicitudes_refaccion`).insert(e).select(`folio`).single();if(n)throw n;return t}"
-    if (!codigo.includes(patronInsertSolref)) throw new Error("No se encontró oG() de solicitudes_refaccion")
+    const patronInsertSolref = /async\s+function\s+oG\(e\)\s*\{\s*let\s*\{\s*data:\s*t,\s*error:\s*n\s*\}\s*=\s*await\s+H\.from\(`solicitudes_refaccion`\)\.insert\(e\)\.select\(`folio`\)\.single\(\);\s*if\s*\(n\)\s*throw\s+n;\s*return\s+t\s*\}/
+    if (!patronInsertSolref.test(codigo)) throw new Error("No se encontró oG() de solicitudes_refaccion")
     codigo = codigo.replace(
       patronInsertSolref,
       "async function oG(e){let{data:t,error:n}=await H.from(`solicitudes_refaccion`).insert(e).select(`folio, estado`).single();if(n)throw n;return t}"
     )
 
-    const patronPayloadSolref = "canje_metodo:m.enviaCanje?m.canjeMetodo:null});w({tipo:`ok`,texto:`Solicitud creada — folio ${a.folio}`}),h(cG),d([])"
-    if (!codigo.includes(patronPayloadSolref)) throw new Error("No se encontró el envío de nueva solicitud de refacción")
+    const patronPayloadSolref = /canje_metodo:\s*m\.enviaCanje\s*\?\s*m\.canjeMetodo\s*:\s*null\s*\}\);\s*w\(\{\s*tipo:\s*`ok`,\s*texto:\s*`Solicitud creada — folio \$\{a\.folio\}`\s*\}\),\s*h\(cG\),\s*d\(\[\]\)/
+    if (!patronPayloadSolref.test(codigo)) throw new Error("No se encontró el envío de nueva solicitud de refacción")
     codigo = codigo.replace(
       patronPayloadSolref,
       "canje_metodo:m.enviaCanje?m.canjeMetodo:null,...(e?.Nivel===`coordinador`?{estado:`Pendiente por Autorizar`,coordinador_id:e.id_usuario,coordinador_fecha:new Date().toISOString(),...(m.urgencia?{urgencia:m.urgencia}:{})}:{})});w({tipo:`ok`,texto:`Solicitud creada — folio ${a.folio}${a.estado===`Pendiente por Autorizar`?` (enviada directo a Pendiente por Autorizar)`:``}`}),h(cG),d([])"
     )
 
-    const patronBotonCrearSolref = "(0,U.jsx)(`button`,{type:`submit`,disabled:b,className:`w-full rounded-lg bg-[var(--color-navy)] text-white font-medium py-3.5 text-base hover:bg-[var(--color-navy-light)] transition-colors disabled:opacity-50`,children:b?`Guardando…`:`Crear solicitud`})"
-    if (!codigo.includes(patronBotonCrearSolref)) throw new Error("No se encontró el botón Crear solicitud en Refacciones")
+    const patronBotonCrearSolref = /\(0,\s*U\.jsx\)\(`button`,\s*\{\s*type:\s*`submit`,\s*disabled:\s*b,\s*className:\s*`w-full rounded-lg bg-\[var\(--color-navy\)\] text-white font-medium py-3\.5 text-base hover:bg-\[var\(--color-navy-light\)\] transition-colors disabled:opacity-50`,\s*children:\s*b\s*\?\s*`Guardando…`\s*:\s*`Crear solicitud`\s*\}\)/
+    if (!patronBotonCrearSolref.test(codigo)) throw new Error("No se encontró el botón Crear solicitud en Refacciones")
     codigo = codigo.replace(
       patronBotonCrearSolref,
-      `e?.Nivel===\`coordinador\`&&(0,U.jsxs)(\`div\`,{className:\`bg-[var(--color-bg)] rounded-xl p-4 space-y-2\`,children:[(0,U.jsx)(\`p\`,{className:\`text-sm font-medium text-[var(--color-text)]\`,children:\`Urgencia de la solicitud (pasa directo a Pendiente por Autorizar)\`}),(0,U.jsx)(\`div\`,{className:\`flex gap-2\`,children:[\`Ordinaria\`,\`Urgente\`,\`Cr\\u00edtica\`].map(t=>{let n=m.urgencia||(u.find(e=>e.id===m.componenteId)?.urgencia_sugerida||\`Ordinaria\`);return(0,U.jsx)(\`button\`,{type:\`button\`,onClick:()=>O(\`urgencia\`,t),className:\`flex-1 rounded-lg py-2.5 text-sm font-medium border \${n===t?\`bg-[var(--color-navy)] text-white border-[var(--color-navy)]\`:\`border-[var(--color-border)] text-[var(--color-text)] bg-white\`}\`,children:t},t)})})]}),${patronBotonCrearSolref}`
+      (match) => `e?.Nivel===\`coordinador\`&&(0,U.jsxs)(\`div\`,{className:\`bg-[var(--color-bg)] rounded-xl p-4 space-y-2\`,children:[(0,U.jsx)(\`p\`,{className:\`text-sm font-medium text-[var(--color-text)]\`,children:\`Urgencia de la solicitud (pasa directo a Pendiente por Autorizar)\`}),(0,U.jsx)(\`div\`,{className:\`flex gap-2\`,children:[\`Ordinaria\`,\`Urgente\`,\`Cr\\u00edtica\`].map(t=>{let n=m.urgencia||(u.find(e=>e.id===m.componenteId)?.urgencia_sugerida||\`Ordinaria\`);return(0,U.jsx)(\`button\`,{type:\`button\`,onClick:()=>O(\`urgencia\`,t),className:\`flex-1 rounded-lg py-2.5 text-sm font-medium border \${n===t?\`bg-[var(--color-navy)] text-white border-[var(--color-navy)]\`:\`border-[var(--color-border)] text-[var(--color-text)] bg-white\`}\`,children:t},t)})})]}),${match}`
     )
 
-    const patronDemoAuth = "if(localStorage.getItem(Bc)===`true`){e&&n(`demo`);return}"
-    if (codigo.includes(patronDemoAuth)) {
+    const patronDemoAuth = /if\s*\(localStorage\.getItem\(Bc\)\s*===\s*`true`\)\s*\{\s*e\s*&&\s*n\(`demo`\);\s*return\s*\}/
+    if (patronDemoAuth.test(codigo)) {
       codigo = codigo.replace(
         patronDemoAuth,
-        "if(localStorage.getItem(`modo_demo_jefe`)===`true`){e&&(i({Nivel:`jefe`,Empleado:`Jefe Demostraci\u00f3n`,Nombre:`Jefe Demostraci\u00f3n`,Clave:`JEFE`,Base:`TOCC`}),n(`autenticado`));return}" + patronDemoAuth
+        (match) => `if(localStorage.getItem(\`modo_demo_jefe\`)===\`true\`){e&&(i({Nivel:\`jefe\`,Empleado:\`Jefe Demostraci\\u00f3n\`,Nombre:\`Jefe Demostraci\\u00f3n\`,Clave:\`JEFE\`,Base:\`TOCC\`}),n(\`autenticado\`));return}${match}`
       )
     }
     codigo = codigo.replace(
-      "if(localStorage.getItem(Bc)!==`true`){",
+      /if\s*\(localStorage\.getItem\(Bc\)\s*!==\s*`true`\)\s*\{/,
       "if(localStorage.getItem(Bc)!==`true`&&localStorage.getItem(`modo_demo_jefe`)!==`true`){"
     )
     codigo = codigo.replace("localStorage.removeItem(Bc)", "localStorage.removeItem(Bc),localStorage.removeItem(`modo_demo_jefe`)")
 
     const urlOriginal = JSON.stringify(bundleUrl.href)
-    codigo = codigo.replaceAll(
-      "import.meta.resolve?import.meta.resolve(e):new URL(e,import.meta.url).href",
+    codigo = codigo.replace(
+      /import\.meta\.resolve\s*\?\s*import\.meta\.resolve\(e\)\s*:\s*new\s+URL\(e,\s*import\.meta\.url\)\.href/g,
       `new URL(e,${urlOriginal}).href`,
     )
     codigo = codigo.replaceAll("import.meta.url", urlOriginal)

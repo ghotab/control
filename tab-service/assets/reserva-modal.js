@@ -9,18 +9,381 @@ const LISTA_ESTADOS_RESERVA = [
   "Pendiente de Confirmar Instalación",
   "Rechazada",
   "No Procede",
-  "Cerrada"
+  "Cerrada",
 ]
+
+function resmodInyectarEstilos() {
+  if (typeof document === "undefined") return
+  let style = document.getElementById("reserva-modal-styles")
+  if (!style) {
+    style = document.createElement("style")
+    style.id = "reserva-modal-styles"
+    document.head.appendChild(style)
+  }
+  style.textContent = `
+    .resmod-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 64;
+      background: rgba(11, 18, 32, 0.62);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+    .resmod-dialog {
+      width: min(95vw, 66rem);
+      height: min(88vh, 51rem);
+      background: var(--color-card);
+      border: 1px solid var(--color-border);
+      border-radius: 1.05rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.42);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      color: var(--color-text);
+    }
+    .resmod-header {
+      background: var(--color-navy);
+      color: #ffffff;
+      padding: 1.15rem 1.55rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-shrink: 0;
+    }
+    .resmod-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .resmod-title {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.25;
+    }
+    .resmod-role-badge {
+      padding: 0.2rem 0.6rem;
+      border-radius: 9999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: rgba(15, 158, 142, 0.24);
+      color: #5eead4;
+      border: 1px solid rgba(94, 234, 212, 0.35);
+    }
+    .resmod-subtitle {
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.74);
+      margin: 0.25rem 0 0 0;
+      line-height: 1.4;
+    }
+    .resmod-close-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.15rem;
+      height: 2.15rem;
+      border-radius: 0.55rem;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.82);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+    .resmod-close-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+    .resmod-controls {
+      padding: 1.15rem 1.55rem;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      flex-shrink: 0;
+    }
+    .resmod-search-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .resmod-input {
+      flex: 1 1 240px;
+      min-height: 2.55rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 0.6rem;
+      border: 1px solid var(--color-border);
+      background: #ffffff;
+      font-size: 0.875rem;
+      color: var(--color-text);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .resmod-input:focus {
+      border-color: var(--color-teal);
+      box-shadow: 0 0 0 3px rgba(15, 158, 142, 0.14);
+    }
+    .resmod-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      min-height: 2.55rem;
+      padding: 0.55rem 1.1rem;
+      border-radius: 0.6rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: 1px solid var(--color-border);
+      background: #ffffff;
+      color: var(--color-text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .resmod-btn:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+    .resmod-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .resmod-btn-navy {
+      background: var(--color-navy);
+      border-color: var(--color-navy);
+      color: #ffffff;
+    }
+    .resmod-btn-navy:hover:not(:disabled) {
+      background: var(--color-navy-light);
+      border-color: var(--color-navy-light);
+    }
+    .resmod-btn-danger-outline {
+      background: #ffffff;
+      border-color: rgba(214, 59, 59, 0.45);
+      color: var(--color-danger);
+      min-height: 2.25rem;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.79rem;
+    }
+    .resmod-btn-danger-outline:hover:not(:disabled) {
+      background: var(--color-danger-bg);
+      border-color: var(--color-danger);
+    }
+    .resmod-recientes-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+      margin: 0 0 0.4rem 0;
+    }
+    .resmod-chips-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.48rem;
+      max-height: 5.8rem;
+      overflow-y: auto;
+      padding: 0.65rem 0.8rem;
+      background: #ffffff;
+      border: 1px solid var(--color-border);
+      border-radius: 0.75rem;
+    }
+    .resmod-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.34rem 0.72rem;
+      border-radius: 0.55rem;
+      border: 1px solid var(--color-border);
+      background: #f8fafc;
+      color: var(--color-text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .resmod-chip:hover {
+      border-color: var(--color-teal);
+      background: #f0fdfa;
+    }
+    .resmod-chip.is-active {
+      background: var(--color-navy);
+      border-color: var(--color-navy);
+      color: #ffffff;
+      box-shadow: 0 2px 5px rgba(11, 18, 32, 0.18);
+    }
+    .resmod-chip-count {
+      padding: 0.1rem 0.45rem;
+      border-radius: 9999px;
+      font-size: 0.69rem;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #475569;
+    }
+    .resmod-chip.is-active .resmod-chip-count {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+    .resmod-alert {
+      padding: 0.72rem 1rem;
+      border-radius: 0.65rem;
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+    .resmod-alert-ok {
+      background: var(--color-teal-bg);
+      color: #085c52;
+      border: 1px solid rgba(15, 158, 142, 0.32);
+    }
+    .resmod-alert-error {
+      background: var(--color-danger-bg);
+      color: #991b1b;
+      border: 1px solid rgba(214, 59, 59, 0.32);
+    }
+    .resmod-alert-info {
+      background: var(--color-amber-bg);
+      color: #92400e;
+      border: 1px solid rgba(201, 130, 10, 0.32);
+    }
+    .resmod-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 1.35rem 1.55rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+    .resmod-summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem 1.25rem;
+      padding: 1rem 1.25rem;
+      border-radius: 0.85rem;
+      background: #f8fafc;
+      border: 1px solid var(--color-border);
+    }
+    .resmod-count-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.2rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+    .resmod-table-wrap {
+      border: 1px solid var(--color-border);
+      border-radius: 0.85rem;
+      overflow-x: auto;
+      background: #ffffff;
+    }
+    .resmod-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      min-width: 720px;
+    }
+    .resmod-table th {
+      padding: 0.85rem 1.05rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--color-border);
+      white-space: nowrap;
+    }
+    .resmod-table td {
+      padding: 0.92rem 1.05rem;
+      font-size: 0.83rem;
+      line-height: 1.42;
+      border-bottom: 1px solid var(--color-border);
+      vertical-align: middle;
+    }
+    .resmod-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .resmod-table tbody tr:hover {
+      background: #fafbfd;
+    }
+    .resmod-select {
+      width: 100%;
+      max-width: 230px;
+      min-height: 2.2rem;
+      padding: 0.38rem 0.7rem;
+      border-radius: 0.52rem;
+      border: 1px solid var(--color-border);
+      background: #ffffff;
+      font-size: 0.8rem;
+      color: var(--color-text);
+      outline: none;
+    }
+    .resmod-select:focus {
+      border-color: var(--color-teal);
+    }
+    .resmod-apply-btn {
+      min-height: 2.1rem;
+      padding: 0.38rem 0.9rem;
+      border-radius: 0.52rem;
+      font-size: 0.79rem;
+      font-weight: 600;
+      border: 1px solid var(--color-border);
+      background: #f1f5f9;
+      color: #94a3b8;
+      cursor: not-allowed;
+      transition: all 0.15s ease;
+    }
+    .resmod-apply-btn.is-ready {
+      background: var(--color-navy);
+      border-color: var(--color-navy);
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .resmod-apply-btn.is-ready:hover:not(:disabled) {
+      background: var(--color-navy-light);
+    }
+    .resmod-footer {
+      padding: 0.95rem 1.55rem;
+      background: #f8fafc;
+      border-top: 1px solid var(--color-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.79rem;
+      color: var(--color-text-muted);
+      flex-shrink: 0;
+    }
+  `
+}
 
 function BotonGestionReservas({ alActualizar }) {
   const [abierto, setAbierto] = S.useState(false)
+
+  S.useEffect(() => {
+    resmodInyectarEstilos()
+  }, [])
 
   return (0, U.jsxs)(S.Fragment, {
     children: [
       (0, U.jsxs)("button", {
         type: "button",
         onClick: () => setAbierto(true),
-        className: "rounded-lg bg-[var(--color-navy)] text-white text-sm font-medium px-4 py-2 hover:bg-[var(--color-navy-light)] transition-colors flex items-center gap-1.5 shadow-sm",
+        className: "rounded-lg bg-[var(--color-navy)] text-white text-sm font-medium px-4 py-2 hover:bg-[var(--color-navy-light)] transition-colors flex items-center gap-1.5 cursor-pointer",
         title: "Consultar números de reserva y gestionar estatus de materiales",
         children: [
           (0, U.jsx)("svg", {
@@ -32,17 +395,17 @@ function BotonGestionReservas({ alActualizar }) {
             children: (0, U.jsx)("path", {
               strokeLinecap: "round",
               strokeLinejoin: "round",
-              d: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"
-            })
+              d: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01",
+            }),
           }),
-          "Consultar Reservas"
-        ]
+          "Consultar Reservas",
+        ],
       }),
       abierto && (0, U.jsx)(ModalGestionReservas, {
         alCerrar: () => setAbierto(false),
-        alActualizar: alActualizar
-      })
-    ]
+        alActualizar,
+      }),
+    ],
   })
 }
 
@@ -51,16 +414,16 @@ function ModalGestionReservas({ alCerrar, alActualizar }) {
   const [reservaActual, setReservaActual] = S.useState("")
   const [materiales, setMateriales] = S.useState([])
   const [cargando, setCargando] = S.useState(false)
-  const [guardandoId, setGuardandoId] = S.useState(null) // id | 'todos' | null
-  const [mensaje, setMensaje] = S.useState(null) // { tipo: 'ok'|'error'|'info', texto }
+  const [guardandoId, setGuardandoId] = S.useState(null)
+  const [mensaje, setMensaje] = S.useState(null)
   const [reservasRecientes, setReservasRecientes] = S.useState([])
-  const [cargandoRecientes, setCargandoRecientes] = S.useState(false)
-  
-  // Mapeo local de cambios: id -> { nuevoEstado, limpiarReserva }
   const [edicion, setEdicion] = S.useState({})
 
+  S.useEffect(() => {
+    resmodInyectarEstilos()
+  }, [])
+
   const cargarRecientes = S.useCallback(async () => {
-    setCargandoRecientes(true)
     try {
       const { data, error } = await H.from("solicitudes_refaccion")
         .select("numero_reserva, estado, sociedad, base, created_at")
@@ -79,7 +442,7 @@ function ModalGestionReservas({ alCerrar, alActualizar }) {
             total: 0,
             sociedad: fila.sociedad || "-",
             base: fila.base || "-",
-            estados: new Set()
+            estados: new Set(),
           })
         }
         const item = mapa.get(num)
@@ -89,8 +452,6 @@ function ModalGestionReservas({ alCerrar, alActualizar }) {
       setReservasRecientes(Array.from(mapa.values()))
     } catch (err) {
       console.error("Error al cargar reservas recientes:", err)
-    } finally {
-      setCargandoRecientes(false)
     }
   }, [])
 
@@ -131,7 +492,7 @@ function ModalGestionReservas({ alCerrar, alActualizar }) {
       ;(data || []).forEach((m) => {
         mapaEdicion[m.id] = {
           nuevoEstado: m.estado,
-          limpiarReserva: false
+          limpiarReserva: false,
         }
       })
       setEdicion(mapaEdicion)
@@ -149,14 +510,13 @@ function ModalGestionReservas({ alCerrar, alActualizar }) {
   function actualizarEstadoItem(matId, estado) {
     setEdicion((prev) => {
       const prevVal = prev[matId] || {}
-      // Si se revierte a un estado previo a asignación de reserva, activar por defecto limpiar reserva
       const esReversion = ["Autorizada", "Pendiente por Autorizar", "Pendiente por Confirmar", "Rechazada", "No Procede"].includes(estado)
       return {
         ...prev,
         [matId]: {
           nuevoEstado: estado,
-          limpiarReserva: esReversion ? true : prevVal.limpiarReserva
-        }
+          limpiarReserva: esReversion ? true : prevVal.limpiarReserva,
+        },
       }
     })
   }
@@ -166,8 +526,8 @@ function ModalGestionReservas({ alCerrar, alActualizar }) {
       ...prev,
       [matId]: {
         ...(prev[matId] || {}),
-        limpiarReserva: valor
-      }
+        limpiarReserva: valor,
+      },
     }))
   }
 
@@ -198,7 +558,7 @@ function ModalGestionReservas({ alCerrar, alActualizar }) {
 
       setMensaje({
         tipo: "ok",
-        texto: `Folio ${mat.folio} (Autobús ${mat.autobus_numero}) actualizado a "${nuevoEstado}"${debeLimpiar ? " y desvinculado de la reserva" : ""}.`
+        texto: `Folio ${mat.folio} (Autobús ${mat.autobus_numero}) actualizado a "${nuevoEstado}"${debeLimpiar ? " y desvinculado de la reserva" : ""}.`,
       })
 
       if (alActualizar) alActualizar()
@@ -226,7 +586,7 @@ function ModalGestionReservas({ alCerrar, alActualizar }) {
       const { error } = await H.from("solicitudes_refaccion")
         .update({
           estado: "Autorizada",
-          numero_reserva: null
+          numero_reserva: null,
         })
         .in("id", ids)
 
@@ -234,7 +594,7 @@ function ModalGestionReservas({ alCerrar, alActualizar }) {
 
       setMensaje({
         tipo: "ok",
-        texto: `Reserva "${reservaActual}" cancelada exitosamente. ${materiales.length} materiales revertidos a 'Autorizada' y reserva liberada.`
+        texto: `Reserva "${reservaActual}" cancelada exitosamente. ${materiales.length} materiales revertidos a 'Autorizada' y reserva liberada.`,
       })
 
       if (alActualizar) alActualizar()
@@ -248,45 +608,40 @@ function ModalGestionReservas({ alCerrar, alActualizar }) {
   }
 
   return (0, U.jsx)("div", {
-    className: "fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-hidden",
+    className: "resmod-backdrop",
     onClick: (e) => {
       if (e.target === e.currentTarget) alCerrar()
     },
     children: (0, U.jsxs)("div", {
-      className: "relative w-full max-w-5xl bg-[var(--color-card)] border border-[var(--color-border)] rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[90vh] max-h-[850px]",
+      className: "resmod-dialog",
       children: [
-        // Header
+        // Encabezado
         (0, U.jsxs)("div", {
-          className: "flex items-center justify-between px-6 py-4 border-b border-[var(--color-border)] bg-[var(--color-navy)] text-white flex-shrink-0",
+          className: "resmod-header",
           children: [
             (0, U.jsxs)("div", {
               children: [
                 (0, U.jsxs)("div", {
-                  className: "flex items-center gap-2",
+                  className: "resmod-title-row",
                   children: [
-                    (0, U.jsx)("h3", {
-                      className: "font-[var(--font-display)] text-lg font-semibold",
-                      children: "Consulta y Gestión de Reservas"
-                    }),
-                    (0, U.jsx)("span", {
-                      className: "px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--color-teal)]/20 text-[var(--color-teal)] border border-[var(--color-teal)]/40",
-                      children: "Jefe / Gerente"
-                    })
-                  ]
+                    (0, U.jsx)("h3", { className: "resmod-title", children: "Consulta y Gestión de Reservas" }),
+                    (0, U.jsx)("span", { className: "resmod-role-badge", children: "Jefe / Gerente" }),
+                  ],
                 }),
                 (0, U.jsx)("p", {
-                  className: "text-xs text-white/70 mt-0.5",
-                  children: "Consulta el estatus de cada material por número de reserva y revierte manualmente sus estados si se cancela."
-                })
-              ]
+                  className: "resmod-subtitle",
+                  children: "Consulta el estatus de cada material por número de reserva y revierte manualmente sus estados si se cancela.",
+                }),
+              ],
             }),
             (0, U.jsx)("button", {
               type: "button",
               onClick: alCerrar,
-              className: "rounded-lg p-1.5 text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer",
+              className: "resmod-close-btn",
               title: "Cerrar ventana",
               children: (0, U.jsx)("svg", {
-                className: "w-5 h-5",
+                width: "18",
+                height: "18",
                 fill: "none",
                 stroke: "currentColor",
                 strokeWidth: "2",
@@ -294,41 +649,37 @@ function ModalGestionReservas({ alCerrar, alActualizar }) {
                 children: (0, U.jsx)("path", {
                   strokeLinecap: "round",
                   strokeLinejoin: "round",
-                  d: "M6 18L18 6M6 6l12 12"
-                })
-              })
-            })
-          ]
+                  d: "M6 18L18 6M6 6l12 12",
+                }),
+              }),
+            }),
+          ],
         }),
 
-        // Top Controls: Buscador + Reservas recientes + Alertas (fijos arriba)
+        // Controles Superiores: Buscador + Reservas recientes + Alertas
         (0, U.jsxs)("div", {
-          className: "px-6 py-4 border-b border-[var(--color-border)] bg-[var(--color-bg)]/40 flex-shrink-0 space-y-3",
+          className: "resmod-controls",
           children: [
-            // Search Input
             (0, U.jsxs)("form", {
               onSubmit: (e) => {
                 e.preventDefault()
                 ejecutarBusqueda()
               },
-              className: "flex gap-2 items-center",
+              className: "resmod-search-row",
               children: [
-                (0, U.jsx)("div", {
-                  className: "relative flex-1",
-                  children: (0, U.jsx)("input", {
-                    type: "text",
-                    value: busqueda,
-                    onChange: (e) => setBusqueda(e.target.value),
-                    placeholder: "Captura o pega el número de reserva (ej. 1002345)...",
-                    autoFocus: true,
-                    className: "tabular w-full rounded-lg border border-[var(--color-border)] px-3.5 py-2 text-sm outline-none focus:border-[var(--color-teal)] bg-white text-[var(--color-text)]"
-                  })
+                (0, U.jsx)("input", {
+                  type: "text",
+                  value: busqueda,
+                  onChange: (e) => setBusqueda(e.target.value),
+                  placeholder: "Captura o pega el número de reserva (ej. 435971)…",
+                  autoFocus: true,
+                  className: "resmod-input tabular",
                 }),
                 (0, U.jsx)("button", {
                   type: "submit",
                   disabled: cargando || !busqueda.trim(),
-                  className: "rounded-lg bg-[var(--color-navy)] text-white text-sm font-medium px-5 py-2 hover:bg-[var(--color-navy-light)] transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer",
-                  children: cargando ? "Buscando…" : "Buscar Reserva"
+                  className: "resmod-btn resmod-btn-navy",
+                  children: cargando ? "Buscando…" : "Buscar Reserva",
                 }),
                 reservaActual && (0, U.jsx)("button", {
                   type: "button",
@@ -338,22 +689,17 @@ function ModalGestionReservas({ alCerrar, alActualizar }) {
                     setMateriales([])
                     setMensaje(null)
                   },
-                  className: "rounded-lg border border-[var(--color-border)] text-[var(--color-text-muted)] text-sm font-medium px-3 py-2 hover:bg-[var(--color-bg)] transition-colors cursor-pointer",
-                  children: "Limpiar"
-                })
-              ]
+                  className: "resmod-btn",
+                  children: "Limpiar",
+                }),
+              ],
             }),
 
-            // Reservas recientes sugeridas
             reservasRecientes.length > 0 && (0, U.jsxs)("div", {
-              className: "space-y-1.5",
               children: [
-                (0, U.jsx)("p", {
-                  className: "text-[11px] font-medium text-[var(--color-text-muted)] uppercase tracking-wider",
-                  children: "Reservas recientes registradas:"
-                }),
+                (0, U.jsx)("p", { className: "resmod-recientes-label", children: "Reservas recientes registradas:" }),
                 (0, U.jsx)("div", {
-                  className: "flex flex-wrap gap-1.5 max-h-20 overflow-y-auto p-1 bg-white/70 rounded-xl border border-[var(--color-border)]/60",
+                  className: "resmod-chips-box",
                   children: reservasRecientes.slice(0, 15).map((r) => (
                     (0, U.jsxs)("button", {
                       key: r.numero,
@@ -362,99 +708,89 @@ function ModalGestionReservas({ alCerrar, alActualizar }) {
                         setBusqueda(r.numero)
                         ejecutarBusqueda(r.numero)
                       },
-                      className: `tabular text-xs px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1.5 cursor-pointer ${
-                        reservaActual === r.numero
-                          ? "bg-[var(--color-navy)] text-white border-[var(--color-navy)] font-semibold shadow-sm"
-                          : "border-[var(--color-border)] bg-white text-[var(--color-text)] hover:border-[var(--color-teal)]"
-                      }`,
+                      className: `resmod-chip tabular ${reservaActual === r.numero ? "is-active" : ""}`,
                       children: [
                         (0, U.jsx)("span", { children: r.numero }),
                         (0, U.jsxs)("span", {
-                          className: `text-[10px] px-1.5 py-0.2 rounded-full ${
-                            reservaActual === r.numero ? "bg-white/20 text-white" : "bg-gray-100 text-[var(--color-text-muted)]"
-                          }`,
-                          children: [r.total, " mat."]
-                        })
-                      ]
+                          className: "resmod-chip-count",
+                          children: [r.total, " mat."],
+                        }),
+                      ],
                     })
-                  ))
-                })
-              ]
+                  )),
+                }),
+              ],
             }),
 
-            // Mensajes de alerta
             mensaje && (0, U.jsx)("div", {
-              className: `text-xs rounded-lg px-3.5 py-2.5 flex items-center justify-between ${
+              className: `resmod-alert ${
                 mensaje.tipo === "ok"
-                  ? "bg-[var(--color-teal-bg)] text-[var(--color-teal)] border border-[var(--color-teal)]/30"
+                  ? "resmod-alert-ok"
                   : mensaje.tipo === "error"
-                  ? "bg-[var(--color-danger-bg)] text-[var(--color-danger)] border border-[var(--color-danger)]/30"
-                  : "bg-[var(--color-amber-bg)] text-[var(--color-amber)] border border-[var(--color-amber)]/30"
+                    ? "resmod-alert-error"
+                    : "resmod-alert-info"
               }`,
-              children: (0, U.jsx)("span", { children: mensaje.texto })
-            })
-          ]
+              children: mensaje.texto,
+            }),
+          ],
         }),
 
-        // Body: Contenido con scroll independiente
+        // Cuerpo principal con scroll
         (0, U.jsxs)("div", {
-          className: "p-6 space-y-4 overflow-y-auto flex-1 min-h-0",
+          className: "resmod-body",
           children: [
-            // Loading state
             cargando && (0, U.jsx)("div", {
-              className: "py-16 text-center text-sm text-[var(--color-text-muted)] space-y-2",
-              children: (0, U.jsx)("p", { children: "Consultando materiales de la reserva en base de datos…" })
+              style: { padding: "3.5rem 1rem", textAlign: "center", fontSize: "0.88rem", color: "var(--color-text-muted)" },
+              children: "Consultando materiales de la reserva en base de datos…",
             }),
 
-            // Estado vacío inicial
             !cargando && !reservaActual && (0, U.jsxs)("div", {
-              className: "py-16 text-center space-y-2 text-[var(--color-text-muted)]",
+              style: { padding: "3.5rem 1rem", textAlign: "center", color: "var(--color-text-muted)", display: "flex", flexDirection: "column", gap: "0.4rem" },
               children: [
-                (0, U.jsx)("p", { className: "text-sm font-medium", children: "Selecciona una reserva reciente o ingresa un número arriba para consultar sus materiales." }),
-                (0, U.jsx)("p", { className: "text-xs", children: "Podrás cambiar el estatus de cada material individualmente o cancelar la reserva completa." })
-              ]
+                (0, U.jsx)("p", { style: { margin: 0, fontSize: "0.92rem", fontWeight: 600, color: "var(--color-text)" }, children: "Selecciona una reserva reciente o ingresa un número arriba para consultar sus materiales." }),
+                (0, U.jsx)("p", { style: { margin: 0, fontSize: "0.8rem" }, children: "Podrás cambiar el estatus de cada material individualmente o cancelar la reserva completa." }),
+              ],
             }),
 
-            // Detalle de la reserva consultada
-            !cargando && reservaActual && materiales.length > 0 && (0, U.jsxs)("div", {
-              className: "space-y-4",
+            !cargando && reservaActual && materiales.length > 0 && (0, U.jsxs)(S.Fragment, {
               children: [
-                // Barra de control de la reserva
+                // Barra resumen de la reserva
                 (0, U.jsxs)("div", {
-                  className: "flex items-center justify-between flex-wrap gap-3 p-4 bg-[var(--color-bg)] rounded-xl border border-[var(--color-border)]",
+                  className: "resmod-summary-bar",
                   children: [
                     (0, U.jsxs)("div", {
                       children: [
                         (0, U.jsxs)("div", {
-                          className: "flex items-center gap-2",
+                          style: { display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" },
                           children: [
-                            (0, U.jsx)("span", { className: "text-xs text-[var(--color-text-muted)] uppercase font-semibold", children: "Reserva:" }),
-                            (0, U.jsx)("span", { className: "font-[var(--font-mono)] text-base font-bold text-[var(--color-text)]", children: reservaActual }),
+                            (0, U.jsx)("span", { style: { fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", color: "var(--color-text-muted)" }, children: "Reserva:" }),
+                            (0, U.jsx)("span", { className: "tabular", style: { fontSize: "1.05rem", fontWeight: 700 }, children: reservaActual }),
                             (0, U.jsxs)("span", {
-                              className: "ml-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700",
-                              children: [materiales.length, " ", materiales.length === 1 ? "material" : "materiales"]
-                            })
-                          ]
+                              className: "resmod-count-pill",
+                              children: [materiales.length, " ", materiales.length === 1 ? "material" : "materiales"],
+                            }),
+                          ],
                         }),
                         (0, U.jsxs)("p", {
-                          className: "text-xs text-[var(--color-text-muted)] mt-1",
+                          style: { margin: "0.3rem 0 0 0", fontSize: "0.79rem", color: "var(--color-text-muted)" },
                           children: [
                             "Sociedad: ",
                             materiales[0]?.sociedad || "-",
                             " · Base: ",
-                            materiales[0]?.base || "-"
-                          ]
-                        })
-                      ]
+                            materiales[0]?.base || "-",
+                          ],
+                        }),
+                      ],
                     }),
                     (0, U.jsxs)("button", {
                       type: "button",
                       onClick: cancelarTodaLaReserva,
                       disabled: guardandoId !== null,
-                      className: "rounded-lg border border-[var(--color-danger)] text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] text-xs font-medium px-4 py-2 transition-colors disabled:opacity-50 flex items-center gap-1.5",
+                      className: "resmod-btn resmod-btn-danger-outline",
                       children: [
                         (0, U.jsx)("svg", {
-                          className: "w-4 h-4",
+                          width: "15",
+                          height: "15",
                           fill: "none",
                           stroke: "currentColor",
                           strokeWidth: "2",
@@ -462,146 +798,126 @@ function ModalGestionReservas({ alCerrar, alActualizar }) {
                           children: (0, U.jsx)("path", {
                             strokeLinecap: "round",
                             strokeLinejoin: "round",
-                            d: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                          })
+                            d: "M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16",
+                          }),
                         }),
-                        guardandoId === "todos" ? "Cancelando reserva…" : "Cancelar Reserva Completa (Revertir todos a Autorizada)"
-                      ]
-                    })
-                  ]
+                        guardandoId === "todos" ? "Cancelando reserva…" : "Cancelar Reserva Completa (Revertir todos a Autorizada)",
+                      ],
+                    }),
+                  ],
                 }),
 
                 // Tabla de materiales
                 (0, U.jsx)("div", {
-                  className: "border border-[var(--color-border)] rounded-xl overflow-hidden bg-white shadow-sm",
-                  children: (0, U.jsx)("div", {
-                    className: "overflow-x-auto",
-                    children: (0, U.jsxs)("table", {
-                      className: "w-full text-left text-xs",
-                      children: [
-                        (0, U.jsx)("thead", {
-                          children: (0, U.jsxs)("tr", {
-                            className: "border-b border-[var(--color-border)] bg-[var(--color-bg)]/80 text-[var(--color-text-muted)] uppercase tracking-wider font-semibold",
+                  className: "resmod-table-wrap",
+                  children: (0, U.jsxs)("table", {
+                    className: "resmod-table",
+                    children: [
+                      (0, U.jsx)("thead", {
+                        children: (0, U.jsxs)("tr", {
+                          children: [
+                            (0, U.jsx)("th", { children: "Folio / Unidad" }),
+                            (0, U.jsx)("th", { children: "Componente" }),
+                            (0, U.jsx)("th", { children: "Estatus Actual" }),
+                            (0, U.jsx)("th", { children: "Revertir / Cambiar Estatus" }),
+                            (0, U.jsx)("th", { style: { textAlign: "right" }, children: "Acción" }),
+                          ],
+                        }),
+                      }),
+                      (0, U.jsx)("tbody", {
+                        children: materiales.map((mat) => {
+                          const config = edicion[mat.id] || { nuevoEstado: mat.estado, limpiarReserva: false }
+                          const hayCambio = config.nuevoEstado !== mat.estado || config.limpiarReserva
+                          const guardandoEste = guardandoId === mat.id
+
+                          return (0, U.jsxs)("tr", {
+                            key: mat.id,
                             children: [
-                              (0, U.jsx)("th", { className: "px-3.5 py-3", children: "Folio / Unidad" }),
-                              (0, U.jsx)("th", { className: "px-3.5 py-3", children: "Componente" }),
-                              (0, U.jsx)("th", { className: "px-3.5 py-3", children: "Estatus Actual" }),
-                              (0, U.jsx)("th", { className: "px-3.5 py-3", children: "Revertir / Cambiar Estatus" }),
-                              (0, U.jsx)("th", { className: "px-3.5 py-3 text-right", children: "Acción" })
-                            ]
+                              (0, U.jsxs)("td", {
+                                style: { whiteSpace: "nowrap" },
+                                children: [
+                                  (0, U.jsx)("div", { className: "tabular", style: { fontWeight: 700 }, children: mat.folio }),
+                                  (0, U.jsxs)("div", { className: "tabular", style: { fontSize: "0.76rem", color: "var(--color-text-muted)", marginTop: "0.15rem" }, children: ["Unidad: ", mat.autobus_numero, mat.base ? ` · ${mat.base}` : ""] }),
+                                ],
+                              }),
+                              (0, U.jsxs)("td", {
+                                children: [
+                                  (0, U.jsx)("div", { style: { fontWeight: 600 }, children: mat.catalogo_componentes?.nombre || "-" }),
+                                  mat.catalogo_componentes?.clave_material && (0, U.jsxs)("div", {
+                                    className: "tabular",
+                                    style: { fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "0.15rem" },
+                                    children: ["Clave: ", mat.catalogo_componentes.clave_material],
+                                  }),
+                                ],
+                              }),
+                              (0, U.jsx)("td", {
+                                style: { whiteSpace: "nowrap" },
+                                children: (0, U.jsx)(pG, { estado: mat.estado }),
+                              }),
+                              (0, U.jsxs)("td", {
+                                children: [
+                                  (0, U.jsx)("select", {
+                                    value: config.nuevoEstado,
+                                    onChange: (e) => actualizarEstadoItem(mat.id, e.target.value),
+                                    disabled: guardandoEste || guardandoId === "todos",
+                                    className: "resmod-select",
+                                    children: LISTA_ESTADOS_RESERVA.map((est) => (
+                                      (0, U.jsx)("option", { value: est, children: est }, est)
+                                    )),
+                                  }),
+                                  (0, U.jsxs)("label", {
+                                    style: { display: "flex", alignItems: "center", gap: "0.45rem", marginTop: "0.4rem", fontSize: "0.75rem", color: "var(--color-text-muted)", cursor: "pointer" },
+                                    children: [
+                                      (0, U.jsx)("input", {
+                                        type: "checkbox",
+                                        checked: config.limpiarReserva,
+                                        onChange: (e) => actualizarLimpiarReservaItem(mat.id, e.target.checked),
+                                        disabled: guardandoEste || guardandoId === "todos",
+                                      }),
+                                      (0, U.jsx)("span", { children: "Quitar número de reserva" }),
+                                    ],
+                                  }),
+                                ],
+                              }),
+                              (0, U.jsx)("td", {
+                                style: { whiteSpace: "nowrap", textAlign: "right" },
+                                children: (0, U.jsx)("button", {
+                                  type: "button",
+                                  onClick: () => guardarCambioItem(mat),
+                                  disabled: !hayCambio || guardandoEste || guardandoId !== null,
+                                  className: `resmod-apply-btn ${hayCambio ? "is-ready" : ""}`,
+                                  children: guardandoEste ? "Guardando…" : "Aplicar",
+                                }),
+                              }),
+                            ],
                           })
                         }),
-                        (0, U.jsx)("tbody", {
-                          className: "divide-y divide-[var(--color-border)]",
-                          children: materiales.map((mat) => {
-                            const config = edicion[mat.id] || { nuevoEstado: mat.estado, limpiarReserva: false }
-                            const hayCambio = config.nuevoEstado !== mat.estado || config.limpiarReserva
-                            const guardandoEste = guardandoId === mat.id
-
-                            return (0, U.jsxs)("tr", {
-                              key: mat.id,
-                              className: "hover:bg-[var(--color-bg)]/40 transition-colors",
-                              children: [
-                                // Folio & Autobús
-                                (0, U.jsxs)("td", {
-                                  className: "px-3.5 py-3 whitespace-nowrap",
-                                  children: [
-                                    (0, U.jsx)("div", { className: "tabular font-semibold text-[var(--color-text)]", children: mat.folio }),
-                                    (0, U.jsxs)("div", { className: "text-[11px] text-[var(--color-text-muted)] tabular", children: ["Unidad: ", mat.autobus_numero] })
-                                  ]
-                                }),
-
-                                // Componente
-                                (0, U.jsxs)("td", {
-                                  className: "px-3.5 py-3",
-                                  children: [
-                                    (0, U.jsx)("div", { className: "font-medium text-[var(--color-text)] line-clamp-1", children: mat.catalogo_componentes?.nombre || "-" }),
-                                    mat.catalogo_componentes?.clave_material && (0, U.jsxs)("div", {
-                                      className: "text-[10px] text-[var(--color-text-muted)] tabular font-mono",
-                                      children: ["Clave: ", mat.catalogo_componentes.clave_material]
-                                    })
-                                  ]
-                                }),
-
-                                // Estatus Actual
-                                (0, U.jsx)("td", {
-                                  className: "px-3.5 py-3 whitespace-nowrap",
-                                  children: (0, U.jsx)(pG, { estado: mat.estado })
-                                }),
-
-                                // Revertir / Cambiar Estatus
-                                (0, U.jsxs)("td", {
-                                  className: "px-3.5 py-3",
-                                  children: [
-                                    (0, U.jsx)("select", {
-                                      value: config.nuevoEstado,
-                                      onChange: (e) => actualizarEstadoItem(mat.id, e.target.value),
-                                      disabled: guardandoEste || guardandoId === "todos",
-                                      className: "w-full max-w-[210px] rounded-lg border border-[var(--color-border)] px-2 py-1.5 text-xs bg-white text-[var(--color-text)] focus:border-[var(--color-teal)] outline-none",
-                                      children: LISTA_ESTADOS_RESERVA.map((est) => (
-                                        (0, U.jsx)("option", { value: est, children: est }, est)
-                                      ))
-                                    }),
-                                    (0, U.jsxs)("label", {
-                                      className: "flex items-center gap-1.5 mt-1 text-[11px] text-[var(--color-text-muted)] cursor-pointer select-none",
-                                      children: [
-                                        (0, U.jsx)("input", {
-                                          type: "checkbox",
-                                          checked: config.limpiarReserva,
-                                          onChange: (e) => actualizarLimpiarReservaItem(mat.id, e.target.checked),
-                                          disabled: guardandoEste || guardandoId === "todos",
-                                          className: "rounded border-gray-300 text-[var(--color-navy)] focus:ring-0"
-                                        }),
-                                        (0, U.jsx)("span", { children: "Quitar número de reserva" })
-                                      ]
-                                    })
-                                  ]
-                                }),
-
-                                // Botón Guardar individual
-                                (0, U.jsx)("td", {
-                                  className: "px-3.5 py-3 whitespace-nowrap text-right",
-                                  children: (0, U.jsx)("button", {
-                                    type: "button",
-                                    onClick: () => guardarCambioItem(mat),
-                                    disabled: !hayCambio || guardandoEste || guardandoId !== null,
-                                    className: `px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                                      hayCambio
-                                        ? "bg-[var(--color-navy)] text-white hover:bg-[var(--color-navy-light)] shadow-sm cursor-pointer"
-                                        : "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
-                                    }`,
-                                    children: guardandoEste ? "Guardando…" : "Aplicar"
-                                  })
-                                })
-                              ]
-                            })
-                          })
-                        })
-                      ]
-                    })
-                  })
-                })
-              ]
-            })
-          ]
+                      }),
+                    ],
+                  }),
+                }),
+              ],
+            }),
+          ],
         }),
 
-        // Footer
+        // Pie de modal
         (0, U.jsxs)("div", {
-          className: "px-6 py-3 border-t border-[var(--color-border)] bg-[var(--color-bg)]/50 flex items-center justify-between text-xs text-[var(--color-text-muted)] flex-shrink-0",
+          className: "resmod-footer",
           children: [
             (0, U.jsx)("span", {
-              children: "Al revertir un material a 'Autorizada' y quitar la reserva, volverá a estar disponible en Gestión de Almacén."
+              children: "Al revertir un material a 'Autorizada' y quitar la reserva, volverá a estar disponible en Gestión de Almacén.",
             }),
             (0, U.jsx)("button", {
               type: "button",
               onClick: alCerrar,
-              className: "rounded-lg border border-[var(--color-border)] bg-white px-4 py-1.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-bg)] transition-colors cursor-pointer",
-              children: "Cerrar"
-            })
-          ]
-        })
-      ]
-    })
+              className: "resmod-btn",
+              style: { minHeight: "2.15rem", padding: "0.4rem 1rem" },
+              children: "Cerrar",
+            }),
+          ],
+        }),
+      ],
+    }),
   })
 }
