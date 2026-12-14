@@ -254,6 +254,18 @@ void (async () => {
     )
     codigo = codigo.replace("localStorage.removeItem(Bc)", "localStorage.removeItem(Bc),localStorage.removeItem(`modo_demo_jefe`)")
 
+    // Jefe / Gerente con "Bases" asignadas: el filtro de bases en Refacciones solo muestra sus bases
+    codigo = codigo.replace(
+      /r\s*&&\s*Jc\(\)\.then\(A\)/,
+      "r&&Jc().then(x=>A(t?.Bases?.length?x.filter(b=>t.Bases.includes(b.clave)):x))"
+    )
+
+    // Overview: etiqueta de alcance para jefatura restringida
+    codigo = codigo.replace(
+      /t\s*\?\s*s\s*\?\s*`Base: \$\{g\s*\?\?\s*s\}`\s*:\s*`Todas las bases`/,
+      "t?s?`Base: ${g??s}`:(e?.Bases?.length?`Bases asignadas: ${e.Bases.join(`, `)}`:`Todas las bases`)"
+    )
+
     const urlOriginal = JSON.stringify(bundleUrl.href)
     codigo = codigo.replace(
       /import\.meta\.resolve\s*\?\s*import\.meta\.resolve\(e\)\s*:\s*new\s+URL\(e,\s*import\.meta\.url\)\.href/g,

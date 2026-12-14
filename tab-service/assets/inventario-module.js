@@ -247,7 +247,8 @@ function InventarioEquipos() {
   const [nuevaPosicion, setNuevaPosicion] = S.useState("")
   const [nuevoTipoBandeja, setNuevoTipoBandeja] = S.useState("")
   const nivel = inventarioNormalizarTexto(usuario?.Nivel)
-  const esJefe = nivel === "jefe"
+  const tieneBasesRestringidas = Array.isArray(usuario?.Bases) && usuario.Bases.length > 0
+  const esJefe = nivel === "jefe" && !tieneBasesRestringidas
   const puedeVerCatalogoSims = ["jefe", "gerente"].includes(nivel)
   const puedeVerHistorial = ["coordinador", "jefe", "gerente"].includes(nivel)
 
@@ -624,7 +625,7 @@ function InventarioEquipos() {
   const microSdAplica = ['HDD SATA 3.5"', "SSD M.2 SATA"].includes(tipoAlmacenamiento)
     || registro?.cctv_dvr === "DASHCAM MERIVA DUAL"
   const puedeAdministrarCatalogos = esJefe
-  const autobusesVista = ["jefe", "gerente"].includes(nivel) ? autobuses : autobusesBase
+  const autobusesVista = ["jefe", "gerente"].includes(nivel) && !(Array.isArray(usuario?.Bases) && usuario.Bases.length > 0) ? autobuses : autobusesBase
   const inventarioPorAutobus = new Map(inventarios.map((item) => [item.autobus_id, item]))
   const catalogoCctvPorId = new Map(catalogoCctv.map((item) => [item.id, item]))
   const camarasPorInventario = new Map()
@@ -653,7 +654,7 @@ function InventarioEquipos() {
     "Cámara inteligente": { backgroundColor: "#cffafe", color: "#0e7490" },
   }
 
-  const filasSims = puedeVerCatalogoSims ? autobuses.flatMap((autobus) => {
+  const filasSims = puedeVerCatalogoSims ? autobusesVista.flatMap((autobus) => {
     const item = inventarioPorAutobus.get(autobus.id);
     if (!item) return []
     const sims = []
@@ -923,7 +924,7 @@ function InventarioEquipos() {
                     setRegistro(null)
                   },
                   onKeyDown: (evento) => evento.key === "Enter" && autobusesFiltrados.length === 1 && seleccionarAutobus(autobusesFiltrados[0]),
-                  placeholder: "Número de autobús, cualquier base",
+                  placeholder: tieneBasesRestringidas && ["jefe", "gerente"].includes(nivel) ? "Número de autobús en tus bases" : "Número de autobús, cualquier base",
                   className: "w-64 rounded-lg border border-[var(--color-border)] bg-white px-3 py-2 text-sm",
                 }),
                 selectorAbierto && busquedaVista.trim() && (0, U.jsx)("div", {

@@ -2941,7 +2941,8 @@ function BandejasModalGestionDisco({
 function BandejasModulo() {
   const { usuario } = Uc()
   const nivel = bandejasNormalizarTexto(usuario?.Nivel)
-  const esJefatura = ["jefe", "gerente"].includes(nivel)
+  // Jefe / Gerente con "Bases" asignadas se limita a esas bases; con Bases vacío = alcance universal
+  const esJefatura = ["jefe", "gerente"].includes(nivel) && !(Array.isArray(usuario?.Bases) && usuario.Bases.length > 0)
   const puedeRegistrarCambio = ["auxiliar", "tecnico", "coordinador", "jefe", "gerente"].includes(nivel)
   const modoDemoSinSesion = typeof localStorage !== "undefined" && localStorage.getItem("modo_demo_jefe") === "true"
 
@@ -3197,7 +3198,7 @@ function BandejasModulo() {
   const etiquetaAlcance = esJefatura
     ? "Panorama global · Todas las bases"
     : basesAutorizadas.length > 0
-      ? `Base operativa: ${basesAutorizadas.join(", ")}`
+      ? `${["jefe", "gerente"].includes(nivel) ? "Bases asignadas" : "Base operativa"}: ${basesAutorizadas.join(", ")}`
       : "Alcance por base"
 
   const hayFiltrosCambios = Boolean(filtroBase || filtroEconomico || filtroQr || filtroDesde || filtroHasta || soloDiscrepancias || soloDvrFalla)
@@ -3564,7 +3565,7 @@ function BandejasModulo() {
                         className: "bdj-select",
                         children: [
                           (0, U.jsx)("option", { value: "", children: "Todas las bases" }),
-                          ...opcionesBases.map((b) => (0, U.jsx)("option", { value: b.clave, children: `${b.clave} — ${b.nombre}` }, b.clave)),
+                          ...(esJefatura ? opcionesBases : opcionesBases.filter((b) => basesAutorizadas.includes(b.clave))).map((b) => (0, U.jsx)("option", { value: b.clave, children: `${b.clave} — ${b.nombre}` }, b.clave)),
                         ],
                       }),
                     ],

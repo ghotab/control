@@ -1775,6 +1775,7 @@ function HerramientasModalRevision({
 // Modal: Despacho y Logística por Jefe (En Proceso -> En ruta al solicitante)
 function HerramientasModalDespachoJefe({
   solicitud,
+  alcanceGlobal,
   catalogoActivo,
   opcionesBases,
   onCatalogoCreado,
@@ -1806,7 +1807,7 @@ function HerramientasModalDespachoJefe({
   S.useEffect(() => {
     if (!solicitud) return
     setCatalogoEntregadoId(solicitud.catalogo_entregado_id || solicitud.catalogo_id || "")
-    setMostrarAltaRapidaCat(!solicitud.catalogo_entregado_id && !solicitud.catalogo_id)
+    setMostrarAltaRapidaCat(Boolean(alcanceGlobal && !solicitud.catalogo_entregado_id && !solicitud.catalogo_id))
     setNuevoCatNombre(solicitud.herramienta_sugerida || "")
     setNuevoCatCategoria("Eléctrica")
     setNuevoCatControl("SERIADO")
@@ -1823,7 +1824,7 @@ function HerramientasModalDespachoJefe({
     setHoraLlegadaEstimada("")
     setComentarioJefe(solicitud.comentario_jefe || "")
     setError("")
-  }, [solicitud])
+  }, [solicitud, alcanceGlobal])
 
   if (!solicitud) return null
 
@@ -1941,7 +1942,7 @@ function HerramientasModalDespachoJefe({
                 style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", flexWrap: "wrap" },
                 children: [
                   (0, U.jsx)("p", { className: "her-section-title", children: "1. Especificación física del equipo que se envía" }),
-                  (0, U.jsx)("button", {
+                  alcanceGlobal && (0, U.jsx)("button", {
                     type: "button",
                     onClick: () => setMostrarAltaRapidaCat((v) => !v),
                     className: "her-link-btn",
@@ -1952,10 +1953,12 @@ function HerramientasModalDespachoJefe({
 
               solicitud.herramienta_sugerida && (0, U.jsx)("div", {
                 className: "her-banner her-banner-amber",
-                children: `El solicitante pidió herramienta especial fuera de catálogo: «${solicitud.herramienta_sugerida}». Selecciónala o dala de alta arriba para estandarizarla.`,
+                children: alcanceGlobal
+                  ? `El solicitante pidió herramienta especial fuera de catálogo: «${solicitud.herramienta_sugerida}». Selecciónala o dala de alta arriba para estandarizarla.`
+                  : `El solicitante pidió herramienta especial fuera de catálogo: «${solicitud.herramienta_sugerida}». Selecciona el concepto equivalente del catálogo para estandarizarla.`,
               }),
 
-              mostrarAltaRapidaCat && (0, U.jsxs)("div", {
+              alcanceGlobal && mostrarAltaRapidaCat && (0, U.jsxs)("div", {
                 style: { background: "#ffffff", border: "1px solid var(--color-border)", borderRadius: "0.75rem", padding: "0.9rem", display: "flex", flexDirection: "column", gap: "0.75rem" },
                 children: [
                   (0, U.jsx)("span", { className: "her-label", children: "Alta rápida de concepto genérico en catálogo" }),
@@ -2519,6 +2522,7 @@ function HerramientasModalFichaInventario({
   abierto,
   itemEditar,
   esJefatura,
+  alcanceGlobal,
   basesAutorizadas,
   opcionesBases,
   catalogo,
@@ -2694,7 +2698,7 @@ function HerramientasModalFichaInventario({
             ],
           }),
 
-          !itemEditar && esJefatura && (0, U.jsxs)("div", {
+          !itemEditar && alcanceGlobal && (0, U.jsxs)("div", {
             className: "her-segmented",
             children: [
               (0, U.jsx)("button", {
@@ -2975,6 +2979,8 @@ function HerramientasModulo() {
   const { usuario } = Uc()
   const nivel = herramientasNormalizar(usuario?.Nivel)
   const esJefatura = ["jefe", "gerente"].includes(nivel)
+  // Jefatura con "Bases" asignadas conserva su rol, pero solo opera esas bases
+  const alcanceGlobal = esJefatura && !(Array.isArray(usuario?.Bases) && usuario.Bases.length > 0)
   const esCoordinador = nivel === "coordinador"
   const puedeOperar = ["auxiliar", "tecnico", "coordinador", "jefe", "gerente"].includes(nivel)
   const puedeAdministrarBase = esJefatura || esCoordinador
@@ -3117,8 +3123,9 @@ function HerramientasModulo() {
     for (const cl of basesAutorizadas) {
       if (!m.has(cl)) m.set(cl, { clave: cl, nombre: cl, tiene_coordinador: true })
     }
-    return Array.from(m.values()).sort((a, b) => a.clave.localeCompare(b.clave))
-  }, [catalogoBases, basesAutorizadas])
+    const lista = Array.from(m.values()).sort((a, b) => a.clave.localeCompare(b.clave))
+    return esJefatura && !alcanceGlobal ? lista.filter((b) => basesAutorizadas.includes(b.clave)) : lista
+  }, [catalogoBases, basesAutorizadas, esJefatura, alcanceGlobal])
 
   const catalogoActivo = S.useMemo(() => catalogo.filter((c) => c.activo), [catalogo])
 
@@ -3442,10 +3449,10 @@ function HerramientasModulo() {
     URL.revokeObjectURL(url)
   }
 
-  const etiquetaAlcance = esJefatura
+  const etiquetaAlcance = alcanceGlobal
     ? "Panorama global · Todas las bases"
     : basesAutorizadas.length > 0
-      ? `Base operativa: ${basesAutorizadas.join(", ")}`
+      ? `${esJefatura ? "Bases asignadas" : "Base operativa"}: ${basesAutorizadas.join(", ")}`
       : "Alcance por base"
 
   const badgesPendientesSolicitudes = (esCoordinador ? conteoPorConfirmar : 0)
@@ -3493,7 +3500,7 @@ function HerramientasModulo() {
                 type: "button",
                 onClick: () => setModalFichaInv({ abierto: true, item: null }),
                 className: "her-btn",
-                children: esJefatura ? "Catálogo / Alta Directa" : "Alta en Mi Base",
+                children: alcanceGlobal ? "Catálogo / Alta Directa" : basesAutorizadas.length > 1 ? "Alta en Mis Bases" : "Alta en Mi Base",
               }),
               puedeOperar && (0, U.jsx)("button", {
                 type: "button",
@@ -4472,6 +4479,7 @@ function HerramientasModulo() {
         abierto: modalFichaInv.abierto,
         itemEditar: modalFichaInv.item,
         esJefatura,
+        alcanceGlobal,
         basesAutorizadas,
         opcionesBases,
         catalogo,
@@ -4504,6 +4512,7 @@ function HerramientasModulo() {
 
       (0, U.jsx)(HerramientasModalDespachoJefe, {
         solicitud: modalDespacho,
+        alcanceGlobal,
         catalogoActivo,
         opcionesBases,
         onCatalogoCreado: (nuevoCat) => {
