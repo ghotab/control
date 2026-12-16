@@ -135,6 +135,11 @@ void (async () => {
     if (!respuestaInventario.ok) throw new Error(`No se pudo cargar Inventario (${respuestaInventario.status})`)
     const codigoInventario = await respuestaInventario.text()
     if (!codigoInventario.includes("function InventarioEquipos()")) throw new Error("No se encontró el componente Inventario esperado")
+
+    const respuestaMovInventario = await fetch(new URL(`./movimientos-inventario-module.js?t=${Date.now()}`, import.meta.url))
+    if (!respuestaMovInventario.ok) throw new Error(`No se pudo cargar Movimientos de Inventario (${respuestaMovInventario.status})`)
+    const codigoMovInventario = await respuestaMovInventario.text()
+    if (!codigoMovInventario.includes("function ModalIniciarMovimientoEquipo(")) throw new Error("No se encontró el componente Movimientos de Inventario esperado")
     const respuestaLogin = await fetch(new URL(`./login-screen.js?t=${Date.now()}`, import.meta.url))
     if (!respuestaLogin.ok) throw new Error(`No se pudo cargar la vista de acceso (${respuestaLogin.status})`)
     const codigoLogin = await respuestaLogin.text()
@@ -188,7 +193,7 @@ void (async () => {
 
     const patronMarcadorRouter = /function\s+NG\(\)\s*\{/
     if (!patronMarcadorRouter.test(codigo)) throw new Error("No se encontró el inicio del router esperado")
-    codigo = codigo.replace(patronMarcadorRouter, (match) => `${codigoInventario}\n${codigoBandejas}\n${codigoHerramientas}\n${codigoReserva}\n${codigoAuditoriaRef}\n${match}`)
+    codigo = codigo.replace(patronMarcadorRouter, (match) => `${codigoMovInventario}\n${codigoInventario}\n${codigoBandejas}\n${codigoHerramientas}\n${codigoReserva}\n${codigoAuditoriaRef}\n${match}`)
 
     const patronBotonExportar = /r\s*&&\s*\(0,\s*U\.jsx\)\(`button`,\s*\{\s*onClick:\s*F,\s*disabled:\s*j,\s*className:\s*`rounded-lg border border-\[var\(--color-border\)\] text-\[var\(--color-text\)\] text-sm font-medium px-4 py-2 disabled:opacity-50`,\s*children:\s*j\s*\?\s*`Exportando[\s\S]`\s*:\s*`Exportar CSV`\s*\}\)/
     if (!patronBotonExportar.test(codigo)) throw new Error("No se encontró el botón de exportación en Refacciones")

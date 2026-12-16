@@ -87,10 +87,18 @@ const inventarioCamposIniciales = {
   boletera_sistema_operativo: "",
   boletera_sistema_operativo_otro: "",
   boletera_punto_venta: "",
+  boletera_mini_pc: false,
+  boletera_monitor: false,
+  boletera_impresora: false,
+  boletera_lector_qr: false,
+  boletera_tarjeta_gps: false,
+  boletera_antena_gps: false,
+  boletera_hub_usb: false,
   boletera_contador_delantero: false,
   boletera_contador_trasero: false,
   boletera_gps: "",
   tiene_cctv: false,
+  cctv_tiene_dvr: false,
   cctv_dvr: "",
   cctv_dvr_otro: "",
   cctv_canales_analogicos: "",
@@ -125,20 +133,496 @@ const inventarioCamposIniciales = {
   camara_inteligente_modo: "",
 }
 
+let inventarioEstilosInyectados = false
+function inventarioInyectarEstilosFormulario() {
+  if (inventarioEstilosInyectados || typeof document === "undefined") return
+  const existente = document.getElementById("invform-styles")
+  const style = existente || document.createElement("style")
+  style.id = "invform-styles"
+  style.textContent = `
+    .invform-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(11, 18, 32, 0.52);
+      backdrop-filter: blur(2px);
+      cursor: default;
+    }
+    .invform-dialog {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      z-index: 50;
+      transform: translate(-50%, -50%);
+      width: min(95vw, 64rem);
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      border: 1px solid var(--color-border, #e3e6eb);
+      border-radius: 16px;
+      box-shadow: 0 24px 48px -12px rgba(11, 18, 32, 0.32), 0 8px 16px -6px rgba(11, 18, 32, 0.12);
+      overflow: hidden;
+    }
+    .invform-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 16px;
+      padding: 16px 24px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--color-border, #e3e6eb);
+      flex-shrink: 0;
+    }
+    .invform-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .invform-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+    }
+    .invform-bus-title {
+      font-family: var(--font-display, var(--font-sans));
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--color-navy, #0b1220);
+      letter-spacing: -0.01em;
+    }
+    .invform-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8125rem;
+      color: var(--color-text-muted, #6b7280);
+    }
+    .invform-meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 9999px;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .invform-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .invform-status-pill.is-ok {
+      background: #dcfce7;
+      color: #15803d;
+    }
+    .invform-status-pill.is-warn {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
+    }
+    .invform-status-pill.is-edit {
+      background: var(--color-teal-bg, #e6f5f3);
+      color: var(--color-teal, #0f9e8e);
+    }
+    .invform-status-pill.is-readonly {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+    .invform-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .invform-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 20px 24px;
+      background: #f6f8fb;
+      display: block;
+    }
+    .invform-body > * + * {
+      margin-top: 16px;
+    }
+    .invform-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 24px;
+      background: #ffffff;
+      border-top: 1px solid var(--color-border, #e3e6eb);
+      flex-shrink: 0;
+    }
+    .invform-footer-msg {
+      flex: 1 1 240px;
+      min-width: 0;
+      font-size: 0.8125rem;
+    }
+    .invform-footer-btns {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+    }
+    .invform-btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 16px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+    .invform-btn-secondary:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+    .invform-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 20px;
+      border-radius: 9px;
+      border: 1px solid var(--color-navy, #0b1220);
+      background: var(--color-navy, #0b1220);
+      color: #ffffff;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s, opacity 0.15s;
+    }
+    .invform-btn-primary:hover:not(:disabled) {
+      background: var(--color-navy-light, #16223a);
+    }
+    .invform-btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Tarjetas de tecnología */
+    .invform-section {
+      background: #ffffff;
+      border: 1px solid #dbe1ea;
+      border-radius: 13px;
+      flex-shrink: 0;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .invform-section.is-active {
+      border-color: #99d8d0;
+      box-shadow: 0 2px 8px rgba(15, 158, 142, 0.06);
+    }
+    .invform-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 16px;
+      padding: 14px 18px;
+      background: #ffffff;
+      border-radius: 12px;
+    }
+    .invform-section.has-body .invform-section-head {
+      border-radius: 12px 12px 0 0;
+      border-bottom: 1px solid #eef2f6;
+    }
+    .invform-section.is-active .invform-section-head {
+      background: linear-gradient(90deg, #f2fbf9 0%, #ffffff 65%);
+    }
+    .invform-section.is-active.has-body .invform-section-head {
+      border-bottom-color: #e5efed;
+    }
+    .invform-section-head-left {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .invform-section-title-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+    }
+    .invform-section-title {
+      font-size: 0.975rem;
+      font-weight: 700;
+      color: var(--color-navy, #0b1220);
+    }
+    .invform-section-sub {
+      font-size: 0.78rem;
+      color: var(--color-text-muted, #6b7280);
+    }
+    .invform-section-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      border-radius: 0 0 12px 12px;
+    }
+    .invform-section-body > * {
+      flex-shrink: 0;
+    }
+
+    /* Switch principal de sección */
+    .invform-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      padding: 5px 12px;
+      border-radius: 9999px;
+      border: 1px solid #dbe1ea;
+      background: #f8fafc;
+      font-size: 0.825rem;
+      font-weight: 600;
+      color: #334155;
+      transition: all 0.15s;
+    }
+    .invform-switch.is-on {
+      background: #e6f5f3;
+      border-color: #5eead4;
+      color: #0f766e;
+    }
+    .invform-switch.is-disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .invform-switch input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--color-teal, #0f9e8e);
+      cursor: inherit;
+    }
+
+    /* Sub-bloques internos */
+    .invform-subbox {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .invform-subbox-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+    }
+    .invform-subbox-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .invform-subbox-desc {
+      font-size: 0.775rem;
+      color: #64748b;
+      line-height: 1.4;
+      margin-top: -6px;
+    }
+
+    /* Campos y etiquetas */
+    .invform-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .invform-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #334155;
+    }
+    .invform-control {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      font-size: 0.875rem;
+      color: var(--color-text, #1a2332);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .invform-control:focus {
+      outline: none;
+      border-color: var(--color-teal, #0f9e8e);
+      box-shadow: 0 0 0 3px rgba(15, 158, 142, 0.14);
+    }
+    .invform-control:disabled {
+      background: #f1f5f9;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+
+    /* Tarjetas de Checkbox */
+    .invform-check-tile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 42px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid #dbe1ea;
+      background: #ffffff;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: #334155;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .invform-check-tile:hover:not(.is-disabled) {
+      border-color: #94a3b8;
+      background: #fcfdff;
+    }
+    .invform-check-tile.is-checked {
+      border-color: #2dd4bf;
+      background: #f0fdfa;
+      color: #0f5132;
+      font-weight: 600;
+    }
+    .invform-check-tile.is-idle.is-checked {
+      border-color: #93c5fd;
+      background: #eff6ff;
+      color: #1e40af;
+    }
+    .invform-check-tile.is-disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .invform-check-tile input {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      accent-color: var(--color-teal, #0f9e8e);
+      cursor: inherit;
+    }
+    .invform-check-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      line-height: 1.25;
+    }
+    .invform-mini-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 9999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      white-space: nowrap;
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+    .invform-mini-tag.is-muted {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+
+    /* Rejillas responsivas explícitas */
+    .invform-grid-2,
+    .invform-grid-3,
+    .invform-grid-4 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px 16px;
+    }
+    .invform-check-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .invform-catalogs-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+    @media (min-width: 600px) {
+      .invform-grid-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .invform-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (min-width: 768px) {
+      .invform-grid-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .invform-catalogs-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @media (min-width: 920px) {
+      .invform-grid-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    /* Historial dentro del modal */
+    .invform-history-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .invform-history-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px 16px;
+      padding: 11px 0;
+      border-bottom: 1px solid #eef2f6;
+      font-size: 0.825rem;
+    }
+    .invform-history-item:first-child {
+      padding-top: 0;
+    }
+    .invform-history-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+  `
+  if (!existente) document.head.appendChild(style)
+  inventarioEstilosInyectados = true
+}
+
 function InventarioCampo({ etiqueta, valor, onChange, tipo = "text", opciones = [], placeholder = "", min, disabled = false }) {
-  const clase = "w-full rounded-lg border border-[var(--color-border)] bg-white px-3 py-2 text-sm text-[var(--color-text)]"
   const cambio = (evento) => onChange(tipo === "number" ? (evento.target.value === "" ? "" : Number(evento.target.value)) : evento.target.value)
 
   return (0, U.jsxs)("label", {
-    className: "block min-w-0 text-sm",
+    className: "invform-field",
     children: [
-      (0, U.jsx)("span", { className: "mb-1 block font-medium text-[var(--color-text)]", children: etiqueta }),
+      (0, U.jsx)("span", { className: "invform-label", children: etiqueta }),
       tipo === "select"
         ? (0, U.jsxs)("select", {
             value: valor ?? "",
             onChange: cambio,
             disabled,
-            className: clase,
+            className: "invform-control",
             children: [
               (0, U.jsx)("option", { value: "", children: "Selecciona una opción" }),
               opciones.map((opcion) => (0, U.jsx)("option", { value: opcion.value, children: opcion.label }, opcion.value)),
@@ -151,28 +635,63 @@ function InventarioCampo({ etiqueta, valor, onChange, tipo = "text", opciones = 
             onChange: cambio,
             disabled,
             placeholder,
-            className: clase,
+            className: "invform-control",
           }),
     ],
   })
 }
 
-function InventarioCheck({ etiqueta, valor, onChange, destacado = false, disabled = false }) {
+function InventarioCheck({ etiqueta, valor, onChange, destacado = false, disabled = false, tag = "", idle = false }) {
+  const activo = Boolean(valor)
   return (0, U.jsxs)("label", {
-    className: `flex min-h-10 items-center gap-2 rounded-lg text-sm text-[var(--color-text)] ${destacado ? "border border-[var(--color-teal)]/40 bg-[var(--color-teal-bg)] px-3 py-2 font-semibold" : ""}`,
+    className: `invform-check-tile ${activo ? "is-checked" : ""} ${idle ? "is-idle" : ""} ${disabled ? "is-disabled" : ""}`,
     children: [
-      (0, U.jsx)("input", { type: "checkbox", checked: Boolean(valor), disabled, onChange: (evento) => onChange(evento.target.checked) }),
-      (0, U.jsx)("span", { children: etiqueta }),
+      (0, U.jsx)("input", { type: "checkbox", checked: activo, disabled, onChange: (evento) => onChange(evento.target.checked) }),
+      (0, U.jsx)("span", { className: "invform-check-text", children: etiqueta }),
+      tag && (0, U.jsx)("span", { className: `invform-mini-tag ${idle ? "" : "is-muted"}`, children: tag }),
     ],
   })
 }
 
-function InventarioSeccion({ titulo, children }) {
+function InventarioSeccion({ titulo, subtitulo = "", badge = null, activo = false, toggleLabel = "", onToggle = null, disabledToggle = false, children }) {
+  const mostrarCuerpo = Boolean((onToggle ? Boolean(activo) : true) && children)
   return (0, U.jsxs)("section", {
-    className: "bg-[var(--color-card)] border border-[var(--color-border)] rounded-xl p-4",
+    className: `invform-section ${activo ? "is-active" : ""} ${mostrarCuerpo ? "has-body" : ""}`,
     children: [
-      (0, U.jsx)("h3", { className: "mb-3 text-base font-semibold text-[var(--color-text)]", children: titulo }),
-      children,
+      (0, U.jsxs)("div", {
+        className: "invform-section-head",
+        children: [
+          (0, U.jsxs)("div", {
+            className: "invform-section-head-left",
+            children: [
+              (0, U.jsxs)("div", {
+                className: "invform-section-title-wrap",
+                children: [
+                  (0, U.jsx)("h3", { className: "invform-section-title", children: titulo }),
+                  badge,
+                ],
+              }),
+              subtitulo && (0, U.jsx)("p", { className: "invform-section-sub", children: subtitulo }),
+            ],
+          }),
+          onToggle && (0, U.jsxs)("label", {
+            className: `invform-switch ${activo ? "is-on" : ""} ${disabledToggle ? "is-disabled" : ""}`,
+            children: [
+              (0, U.jsx)("input", {
+                type: "checkbox",
+                checked: Boolean(activo),
+                disabled: disabledToggle,
+                onChange: (ev) => onToggle(ev.target.checked),
+              }),
+              (0, U.jsx)("span", { children: toggleLabel || "Instalado" }),
+            ],
+          }),
+        ],
+      }),
+      mostrarCuerpo && (0, U.jsx)("div", {
+        className: "invform-section-body",
+        children,
+      }),
     ],
   })
 }
@@ -203,6 +722,71 @@ function inventarioNormalizarTexto(valor) {
 
 function inventarioIccValido(valor) {
   return !valor || /^[A-Za-z0-9]{19,20}$/.test(valor)
+}
+
+function inventarioEvaluarCompletitud(item, numCamaras = 0) {
+  if (!item) {
+    return {
+      incompleto: false,
+      faltantesBoletera: [],
+      faltantesCctv: [],
+      ociosBoletera: [],
+      componentesBoletera: [],
+      resumenFaltantes: "",
+    }
+  }
+  const faltantesBoletera = []
+  const ociosBoletera = []
+  const componentesBoletera = []
+
+  if (item.tiene_boletera) {
+    if (item.boletera_mini_pc) componentesBoletera.push("Mini-PC")
+    else faltantesBoletera.push("Mini-PC")
+
+    if (item.boletera_monitor) componentesBoletera.push("Monitor")
+    else faltantesBoletera.push("Monitor")
+
+    if (item.boletera_impresora) componentesBoletera.push("Impresora")
+    else faltantesBoletera.push("Impresora")
+
+    if (item.boletera_lector_qr) componentesBoletera.push("Lector códigos")
+    else faltantesBoletera.push("Lector códigos")
+
+    if (item.boletera_tarjeta_gps) {
+      componentesBoletera.push(item.boletera_gps === "Módem" ? "Tarjeta GPS (sin uso)" : "Tarjeta GPS")
+      if (item.boletera_gps === "Módem") ociosBoletera.push("Tarjeta GPS")
+    } else if (item.boletera_gps === "Interfaz") {
+      faltantesBoletera.push("Tarjeta GPS")
+    }
+
+    if (item.boletera_antena_gps) {
+      componentesBoletera.push(item.boletera_gps === "Módem" ? "Antena GPS (sin uso)" : "Antena GPS")
+      if (item.boletera_gps === "Módem") ociosBoletera.push("Antena GPS")
+    } else if (item.boletera_gps === "Interfaz") {
+      faltantesBoletera.push("Antena GPS")
+    }
+
+    if (item.boletera_hub_usb) componentesBoletera.push("Hub USB")
+  }
+
+  const faltantesCctv = []
+  if (item.tiene_cctv) {
+    if (!item.cctv_tiene_dvr) faltantesCctv.push("Sin DVR")
+    if (numCamaras === 0) faltantesCctv.push("Sin cámaras")
+  }
+
+  const partes = []
+  if (faltantesBoletera.length > 0) partes.push(`Boletera sin: ${faltantesBoletera.join(", ")}`)
+  if (faltantesCctv.length > 0) partes.push(`CCTV: ${faltantesCctv.join(", ")}`)
+
+  return {
+    incompleto: faltantesBoletera.length > 0 || faltantesCctv.length > 0,
+    faltantesBoletera,
+    faltantesCctv,
+    ociosBoletera,
+    componentesBoletera,
+    resumenFaltantes: partes.join(" · "),
+  }
 }
 
 async function inventarioCargarTodoPaginado(construirConsulta, paso = 1000) {
@@ -246,11 +830,33 @@ function InventarioEquipos() {
   const [nuevoModelo, setNuevoModelo] = S.useState("")
   const [nuevaPosicion, setNuevaPosicion] = S.useState("")
   const [nuevoTipoBandeja, setNuevoTipoBandeja] = S.useState("")
+  const [subVistaInventario, setSubVistaInventario] = S.useState("flota")
+  const [movimientosEquipo, setMovimientosEquipo] = S.useState([])
+  const [itemsMovimiento, setItemsMovimiento] = S.useState([])
+  const [almacenesCat, setAlmacenesCat] = S.useState([])
+  const [catalogoBasesMov, setCatalogoBasesMov] = S.useState([])
+  const [usuariosMov, setUsuariosMov] = S.useState([])
+  const [busMoverOrigen, setBusMoverOrigen] = S.useState(null)
+  const [modalDictamenMov, setModalDictamenMov] = S.useState(null)
+  const [modalRetiroMov, setModalRetiroMov] = S.useState(null)
+  const [modalProcesarCustodia, setModalProcesarCustodia] = S.useState(null)
+  const [visorFotoMov, setVisorFotoMov] = S.useState(null)
   const nivel = inventarioNormalizarTexto(usuario?.Nivel)
   const tieneBasesRestringidas = Array.isArray(usuario?.Bases) && usuario.Bases.length > 0
   const esJefe = nivel === "jefe" && !tieneBasesRestringidas
+  const esJefaturaRol = ["jefe", "gerente"].includes(nivel)
+  const esAlcanceGlobal = esJefaturaRol && !tieneBasesRestringidas
+  const esCoordinador = nivel === "coordinador"
   const puedeVerCatalogoSims = ["jefe", "gerente"].includes(nivel)
   const puedeVerHistorial = ["coordinador", "jefe", "gerente"].includes(nivel)
+  const basesAutorizadas = S.useMemo(() => {
+    const lista = Array.isArray(usuario?.Bases) && usuario.Bases.length > 0
+      ? usuario.Bases
+      : usuario?.Base
+        ? [usuario.Base]
+        : []
+    return Array.from(new Set(lista.map((b) => String(b ?? "").trim().toUpperCase()).filter(Boolean)))
+  }, [usuario])
 
   async function cargarCatalogos() {
     const [cctvResult, modemResult] = await Promise.all([
@@ -263,58 +869,81 @@ function InventarioEquipos() {
     setModelosModem(modemResult.data ?? [])
   }
 
-  S.useEffect(() => {
-    let vigente = true
-    async function inicializar() {
-      if (nivel === "analista") {
-        setCargando(false)
-        return
-      }
-      setCargando(true)
-      try {
-        const historialSimsQuery = puedeVerCatalogoSims
-          ? H.from("historial_sims_inventario").select("id,inventario_id,autobus_id,ubicacion,evento,detalle,usuario_id,usuario_nombre,base,created_at").order("created_at", { ascending: false }).limit(200)
-          : Promise.resolve({ data: [], error: null })
-        const [busesResult, busesBaseResult, cctvResult, modemResult, inventariosLista, camarasLista, historialSimsResult] = await Promise.all([
-          H.rpc("fn_listar_autobuses_inventario"),
-          H.rpc("fn_listar_autobuses_base_inventario"),
-          H.from("inventario_catalogos_cctv").select("id,categoria,nombre,activo").order("nombre"),
-          H.from("inventario_modelos_modem").select("id,nombre,activo").order("nombre"),
-          inventarioCargarTodoPaginado(() =>
-            H.from("inventario_equipos_instalados")
-              .select("*")
-              .order("id", { ascending: true })
-          ),
-          inventarioCargarTodoPaginado(() =>
-            H.from("inventario_equipos_camaras")
-              .select("inventario_id,catalogo_id,otro_texto")
-              .order("inventario_id", { ascending: true })
-              .order("catalogo_id", { ascending: true })
-          ),
-          historialSimsQuery,
-        ])
-        if (busesResult.error) throw busesResult.error
-        if (busesBaseResult.error) throw busesBaseResult.error
-        if (cctvResult.error) throw cctvResult.error
-        if (modemResult.error) throw modemResult.error
-        if (historialSimsResult.error) throw historialSimsResult.error
-        if (!vigente) return
-        setAutobuses(busesResult.data ?? [])
-        setAutobusesBase(busesBaseResult.data ?? [])
-        setCatalogoCctv(cctvResult.data ?? [])
-        setModelosModem(modemResult.data ?? [])
-        setInventarios(inventariosLista)
-        setCamarasInventario(camarasLista)
-        setHistorialSims(historialSimsResult.data ?? [])
-      } catch (cargaError) {
-        if (vigente) setError(cargaError.message || "No se pudo cargar el inventario.")
-      } finally {
-        if (vigente) setCargando(false)
-      }
+  const cargarTodoInventario = S.useCallback(async (silencioso = false) => {
+    if (nivel === "analista") {
+      setCargando(false)
+      return
     }
-    inicializar()
-    return () => { vigente = false }
-  }, [])
+    if (!silencioso) setCargando(true)
+    try {
+      const historialSimsQuery = puedeVerCatalogoSims
+        ? H.from("historial_sims_inventario").select("id,inventario_id,autobus_id,ubicacion,evento,detalle,usuario_id,usuario_nombre,base,created_at").order("created_at", { ascending: false }).limit(200)
+        : Promise.resolve({ data: [], error: null })
+      const [
+        busesResult,
+        busesBaseResult,
+        cctvResult,
+        modemResult,
+        inventariosLista,
+        camarasLista,
+        historialSimsResult,
+        movResult,
+        movItemsResult,
+        almResult,
+        basesCatResult,
+        usrResult,
+      ] = await Promise.all([
+        H.rpc("fn_listar_autobuses_inventario"),
+        H.rpc("fn_listar_autobuses_base_inventario"),
+        H.from("inventario_catalogos_cctv").select("id,categoria,nombre,activo").order("nombre"),
+        H.from("inventario_modelos_modem").select("id,nombre,activo").order("nombre"),
+        inventarioCargarTodoPaginado(() =>
+          H.from("inventario_equipos_instalados")
+            .select("*")
+            .order("id", { ascending: true })
+        ),
+        inventarioCargarTodoPaginado(() =>
+          H.from("inventario_equipos_camaras")
+            .select("inventario_id,catalogo_id,otro_texto")
+            .order("inventario_id", { ascending: true })
+            .order("catalogo_id", { ascending: true })
+        ),
+        historialSimsQuery,
+        H.from("tbl_movimientos_equipo").select("*").order("created_at", { ascending: false }).limit(500),
+        H.from("tbl_movimientos_equipo_items").select("*").order("created_at", { ascending: false }).limit(1500),
+        H.from("almacenes").select("clave,nombre,activo").eq("activo", true).order("clave"),
+        H.from("catalogo_bases").select("clave,nombre,activo").eq("activo", true).order("clave"),
+        H.from("tbl_usuarios").select('id_usuario, "Empleado", "Nivel"'),
+      ])
+      if (busesResult.error) throw busesResult.error
+      if (busesBaseResult.error) throw busesBaseResult.error
+      if (cctvResult.error) throw cctvResult.error
+      if (modemResult.error) throw modemResult.error
+      if (historialSimsResult.error) throw historialSimsResult.error
+      setAutobuses(busesResult.data ?? [])
+      setAutobusesBase(busesBaseResult.data ?? [])
+      setCatalogoCctv(cctvResult.data ?? [])
+      setModelosModem(modemResult.data ?? [])
+      setInventarios(inventariosLista)
+      setCamarasInventario(camarasLista)
+      setHistorialSims(historialSimsResult.data ?? [])
+      if (!movResult.error) setMovimientosEquipo(movResult.data ?? [])
+      if (!movItemsResult.error) setItemsMovimiento(movItemsResult.data ?? [])
+      if (!almResult.error) setAlmacenesCat(almResult.data ?? [])
+      if (!basesCatResult.error) setCatalogoBasesMov(basesCatResult.data ?? [])
+      if (!usrResult.error) setUsuariosMov(usrResult.data ?? [])
+    } catch (cargaError) {
+      setError(cargaError.message || "No se pudo cargar el inventario.")
+    } finally {
+      if (!silencioso) setCargando(false)
+    }
+  }, [nivel, puedeVerCatalogoSims])
+
+  S.useEffect(() => {
+    inventarioInyectarEstilosFormulario()
+    if (typeof invmovInyectarEstilos === "function") invmovInyectarEstilos()
+    cargarTodoInventario(false)
+  }, [cargarTodoInventario])
 
   async function seleccionarAutobus(autobus) {
     setBusSeleccionado(autobus)
@@ -377,6 +1006,36 @@ function InventarioEquipos() {
   function cambiar(campo, valor) {
     setRegistro((actual) => {
       const siguiente = { ...actual, [campo]: valor }
+      if (campo === "tiene_boletera" && valor) {
+        const ningunoMarcado = !actual.boletera_mini_pc && !actual.boletera_monitor && !actual.boletera_impresora && !actual.boletera_lector_qr
+        if (ningunoMarcado) {
+          siguiente.boletera_mini_pc = true
+          siguiente.boletera_monitor = true
+          siguiente.boletera_impresora = true
+          siguiente.boletera_lector_qr = true
+        }
+      }
+      if (campo === "boletera_gps" && valor === "Interfaz") {
+        if (!actual.boletera_tarjeta_gps) siguiente.boletera_tarjeta_gps = true
+        if (!actual.boletera_antena_gps) siguiente.boletera_antena_gps = true
+      }
+      if (campo === "tiene_cctv" && valor && !actual.tiene_cctv) {
+        siguiente.cctv_tiene_dvr = true
+      }
+      if (campo === "cctv_tiene_dvr" && !valor) {
+        siguiente.cctv_dvr = ""
+        siguiente.cctv_dvr_otro = ""
+        siguiente.cctv_canales_analogicos = ""
+        siguiente.cctv_canales_ip = ""
+        siguiente.cctv_tipo_bandeja_id = ""
+        siguiente.cctv_tipo_almacenamiento = ""
+        siguiente.cctv_microsd = false
+        siguiente.cctv_modulo_sim = false
+        siguiente.cctv_sim_instalada = false
+        siguiente.cctv_operadora = ""
+        siguiente.cctv_icc = ""
+        siguiente.cctv_modo_conexion = ""
+      }
       if (campo === "boletera_sistema_operativo" && valor !== "Otro") siguiente.boletera_sistema_operativo_otro = ""
       if (campo === "conectividad_tiene_modem" && !valor) {
         siguiente.conectividad_tiene_sim = false
@@ -424,11 +1083,11 @@ function InventarioEquipos() {
   function validarRegistro() {
     if (!registro) return "Selecciona un autobús."
     if (aplicaBoletera && registro.tiene_boletera && registro.boletera_sistema_operativo === "Otro" && !registro.boletera_sistema_operativo_otro.trim()) return "Especifica el sistema operativo de la boletera."
-    if (aplicaCctv && registro.tiene_cctv && registro.cctv_dvr === "Otro" && !registro.cctv_dvr_otro.trim()) return "Especifica el DVR instalado."
-    if (aplicaCctv && registro.tiene_cctv && registro.cctv_modulo_sim && registro.cctv_sim_instalada) {
+    if (aplicaCctv && registro.tiene_cctv && registro.cctv_tiene_dvr && registro.cctv_dvr === "Otro" && !registro.cctv_dvr_otro.trim()) return "Especifica el DVR instalado."
+    if (aplicaCctv && registro.tiene_cctv && registro.cctv_tiene_dvr && registro.cctv_modulo_sim && registro.cctv_sim_instalada) {
       if (!registro.cctv_operadora || !registro.cctv_icc || !inventarioIccValido(registro.cctv_icc)) return "Revisa la operadora y el ICC del CCTV (19 o 20 caracteres alfanuméricos)."
     }
-    if (aplicaCctv && registro.tiene_cctv && registro.cctv_modulo_sim && !registro.cctv_sim_instalada && !registro.cctv_modo_conexion) return "Selecciona el modo de conexión del CCTV."
+    if (aplicaCctv && registro.tiene_cctv && registro.cctv_tiene_dvr && registro.cctv_modulo_sim && !registro.cctv_sim_instalada && !registro.cctv_modo_conexion) return "Selecciona el modo de conexión del CCTV."
     if ((aplicaRegular || aplicaPlus) && registro.conectividad_tiene_sim && (!registro.conectividad_operadora || !registro.conectividad_icc || !inventarioIccValido(registro.conectividad_icc))) return "Revisa la operadora y el ICC de Conectividad (19 o 20 caracteres alfanuméricos)."
     if (aplicaPlus && registro.tiene_tablet && registro.tablet_tiene_sim && (!registro.tablet_operadora || !registro.tablet_icc || !inventarioIccValido(registro.tablet_icc))) return "Revisa la operadora y el ICC de la Bitácora (19 o 20 caracteres alfanuméricos)."
     if (aplicaPlus && registro.tiene_camara_inteligente && registro.camara_inteligente_marca === "Otro" && !registro.camara_inteligente_marca_otro.trim()) return "Especifica la marca de la Cámara Inteligente."
@@ -442,12 +1101,23 @@ function InventarioEquipos() {
       payload.boletera_sistema_operativo = null
       payload.boletera_sistema_operativo_otro = null
       payload.boletera_punto_venta = null
+      payload.boletera_mini_pc = false
+      payload.boletera_monitor = false
+      payload.boletera_impresora = false
+      payload.boletera_lector_qr = false
+      payload.boletera_tarjeta_gps = false
+      payload.boletera_antena_gps = false
+      payload.boletera_hub_usb = false
       payload.boletera_contador_delantero = false
       payload.boletera_contador_trasero = false
       payload.boletera_gps = null
     }
     if (!aplicarTpv || !payload.tiene_tpv) payload.tpv_numero_serie = null
     if (!aplicarCctv || !payload.tiene_cctv) {
+      payload.cctv_tiene_dvr = false
+      for (const campo of ["cctv_dvr", "cctv_dvr_otro", "cctv_canales_analogicos", "cctv_canales_ip", "cctv_tipo_bandeja_id", "cctv_tipo_almacenamiento", "cctv_operadora", "cctv_icc", "cctv_modo_conexion"]) payload[campo] = null
+      for (const campo of ["cctv_disco_25_intercambiable", "cctv_disco_35_fijo", "cctv_ssd_25", "cctv_microsd", "cctv_modulo_sim", "cctv_sim_instalada"]) payload[campo] = false
+    } else if (!payload.cctv_tiene_dvr) {
       for (const campo of ["cctv_dvr", "cctv_dvr_otro", "cctv_canales_analogicos", "cctv_canales_ip", "cctv_tipo_bandeja_id", "cctv_tipo_almacenamiento", "cctv_operadora", "cctv_icc", "cctv_modo_conexion"]) payload[campo] = null
       for (const campo of ["cctv_disco_25_intercambiable", "cctv_disco_35_fijo", "cctv_ssd_25", "cctv_microsd", "cctv_modulo_sim", "cctv_sim_instalada"]) payload[campo] = false
     } else {
@@ -626,6 +1296,59 @@ function InventarioEquipos() {
     || registro?.cctv_dvr === "DASHCAM MERIVA DUAL"
   const puedeAdministrarCatalogos = esJefe
   const autobusesVista = ["jefe", "gerente"].includes(nivel) && !(Array.isArray(usuario?.Bases) && usuario.Bases.length > 0) ? autobuses : autobusesBase
+  const idsAutobusesEditables = S.useMemo(() => new Set((esAlcanceGlobal ? autobuses : autobusesBase).map((b) => b.id)), [esAlcanceGlobal, autobuses, autobusesBase])
+  const usuariosMovMap = S.useMemo(() => new Map(usuariosMov.map((u) => [u.id_usuario, u])), [usuariosMov])
+  const movimientosMap = S.useMemo(() => new Map(movimientosEquipo.map((m) => [m.id, m])), [movimientosEquipo])
+
+  const traspasosSociedadPorBus = S.useMemo(() => {
+    const mapa = new Map()
+    for (const it of itemsMovimiento) {
+      if (it.activo_en_destino && it.es_traspaso_sociedad && it.autobus_destino_id) {
+        if (!mapa.has(it.autobus_destino_id)) mapa.set(it.autobus_destino_id, [])
+        mapa.get(it.autobus_destino_id).push(it)
+      }
+    }
+    return mapa
+  }, [itemsMovimiento])
+
+  const reposicionPendientePorBus = S.useMemo(() => {
+    const mapa = new Map()
+    for (const mov of movimientosEquipo) {
+      if (mov.requiere_reposicion && !mov.reposicion_atendida && mov.autobus_origen_id) {
+        if (!mapa.has(mov.autobus_origen_id)) mapa.set(mov.autobus_origen_id, [])
+        mapa.get(mov.autobus_origen_id).push(mov)
+      }
+    }
+    return mapa
+  }, [movimientosEquipo])
+
+  const conteoAlertasMov = S.useMemo(() => {
+    const porAut = movimientosEquipo.filter((m) => m.estatus === "Pendiente por Autorizar").length
+    const porRet = movimientosEquipo.filter((m) => m.estatus === "Autorizado · Pendiente Retiro").length
+    const enTran = movimientosEquipo.filter((m) => m.estatus === "En Tránsito").length
+    return esJefaturaRol ? (porAut + enTran) : (porRet + enTran)
+  }, [movimientosEquipo, esJefaturaRol])
+
+  const conteoItemsResguardo = S.useMemo(
+    () => itemsMovimiento.filter((it) => ["En Resguardo Base", "En Resguardo Almacén", "En Tránsito"].includes(it.estatus_item)).length,
+    [itemsMovimiento]
+  )
+
+  async function marcarReposicionAtendida(mov) {
+    const nota = window.prompt(`¿Confirmas que ya se repuso el componente pendiente a la unidad ${mov.autobus_origen_numero} (${mov.folio})?\n\nPuedes anotar folio de refacción o comentario opcional:`, "")
+    if (nota === null) return
+    try {
+      const { error: err } = await H.rpc("fn_mov_marcar_reposicion_atendida", {
+        p_movimiento_id: mov.id,
+        p_nota: nota.trim() || null,
+      })
+      if (err) throw err
+      setAviso(`Pendiente de reposición cerrado para la unidad ${mov.autobus_origen_numero}.`)
+      await cargarTodoInventario(true)
+    } catch (err) {
+      setError(err.message || "No se pudo cerrar el pendiente de reposición.")
+    }
+  }
   const inventarioPorAutobus = new Map(inventarios.map((item) => [item.autobus_id, item]))
   const catalogoCctvPorId = new Map(catalogoCctv.map((item) => [item.id, item]))
   const camarasPorInventario = new Map()
@@ -636,6 +1359,9 @@ function InventarioEquipos() {
 
   const opcionesVista = [
     { value: "todos", label: "Todos los autobuses" },
+    { value: "incompletos", label: "🧩 Unidades con equipamiento incompleto" },
+    { value: "inter_sociedad", label: "⚠️ Unidades con equipo de otra sociedad" },
+    { value: "pendiente_reposicion", label: "🔧 Unidades pendientes de reposición" },
     { value: "boletera", label: "Autobuses con Boletera" },
     { value: "cctv", label: "Autobuses con CCTV" },
     { value: "tpv", label: "Autobuses con TPV" },
@@ -665,13 +1391,16 @@ function InventarioEquipos() {
   }) : []
 
   const columnasPorVista = {
-    todos: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "Equipamiento"],
-    boletera: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "Sistema operativo", "Punto de venta", "Contador delantero", "Contador trasero", "GPS"],
-    cctv: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "DVR", "Canales analógicos", "Canales IP", "Cámaras", "Almacenamiento", "MicroSD", "Bandeja", "Acceso remoto", "Operadora", "ICC"],
-    tpv: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "Número de serie TPV"],
-    conectividad: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "Módem", "Modelo", "Serie módem", "SIM", "Operadora", "ICC"],
-    bitacora: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "Tablet", "Serie", "SIM", "Operadora", "ICC"],
-    camara_inteligente: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "Marca", "Modo"],
+    todos: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "Equipamiento", "Acciones"],
+    incompletos: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "Equipamiento", "Componentes faltantes", "Acciones"],
+    inter_sociedad: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "Equipamiento", "Traspaso inter-sociedad", "Acciones"],
+    pendiente_reposicion: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "Equipamiento", "Pendiente reposición", "Acciones"],
+    boletera: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "Estado Boletera", "Componentes instalados", "Sistema operativo", "Punto de venta", "Contador delantero", "Contador trasero", "GPS", "Acciones"],
+    cctv: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "DVR", "Canales analógicos", "Canales IP", "Cámaras", "Almacenamiento", "MicroSD", "Bandeja", "Acceso remoto", "Operadora", "ICC", "Acciones"],
+    tpv: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "Número de serie TPV", "Acciones"],
+    conectividad: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "Módem", "Modelo", "Serie módem", "SIM", "Operadora", "ICC", "Acciones"],
+    bitacora: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "Tablet", "Serie", "SIM", "Operadora", "ICC", "Acciones"],
+    camara_inteligente: ["Autobús", "Base", "Servicio", "Rol", "Estatus", "Marca", "Modo", "Acciones"],
     sims: ["ICC", "Operadora", "Autobús", "Estatus del autobús", "Ubicación", "Base", "Servicio"],
   }
 
@@ -688,13 +1417,20 @@ function InventarioEquipos() {
       }))
     : autobusesVista.flatMap((autobus) => {
         const item = inventarioPorAutobus.get(autobus.id)
+        const camarasListaBus = item ? (camarasPorInventario.get(item.id) ?? []) : []
+        const evalComp = inventarioEvaluarCompletitud(item, camarasListaBus.length)
+        const traspasosBus = traspasosSociedadPorBus.get(autobus.id) || []
+        const reposicionesBus = reposicionPendientePorBus.get(autobus.id) || []
         const activo = categoriaVista === "boletera" ? item?.tiene_boletera
           : categoriaVista === "cctv" ? item?.tiene_cctv
             : categoriaVista === "tpv" ? item?.tiene_tpv
               : categoriaVista === "conectividad" ? item?.conectividad_tiene_modem || item?.conectividad_tiene_sim
                 : categoriaVista === "bitacora" ? item?.tiene_tablet
                   : categoriaVista === "camara_inteligente" ? item?.tiene_camara_inteligente
-                    : true
+                    : categoriaVista === "incompletos" ? evalComp.incompleto
+                      : categoriaVista === "inter_sociedad" ? traspasosBus.length > 0
+                        : categoriaVista === "pendiente_reposicion" ? reposicionesBus.length > 0
+                          : true
         if (!activo) return []
         const camarasTexto = item
           ? [...(camarasPorInventario.get(item.id) ?? [])]
@@ -719,22 +1455,30 @@ function InventarioEquipos() {
           Rol: autobus.rol || "",
           Estatus: autobus.estatus || "",
         }
+        const etiquetaBoleteraChip = item?.tiene_boletera
+          ? (evalComp.faltantesBoletera.length > 0 ? `Boletera (Sin ${evalComp.faltantesBoletera.join(", ")})` : "Boletera")
+          : null
+        const etiquetaCctvChip = item?.tiene_cctv
+          ? (evalComp.faltantesCctv.length > 0 ? `CCTV (${evalComp.faltantesCctv.join(", ")})` : "CCTV")
+          : null
         const equipamiento = [
-          item?.tiene_boletera && "Boletera",
-          item?.tiene_cctv && "CCTV",
+          etiquetaBoleteraChip,
+          etiquetaCctvChip,
           item?.tiene_tpv && "TPV",
           (item?.conectividad_tiene_modem || item?.conectividad_tiene_sim) && "Conectividad",
           item?.tiene_tablet && "Bitácora",
           item?.tiene_camara_inteligente && "Cámara inteligente",
         ].filter(Boolean)
         const detalle = categoriaVista === "boletera" ? {
+          "Estado Boletera": evalComp.faltantesBoletera.length > 0 ? `Incompleta (Falta: ${evalComp.faltantesBoletera.join(", ")})` : "Completa",
+          "Componentes instalados": evalComp.componentesBoletera.join(", ") || "—",
           "Sistema operativo": item.boletera_sistema_operativo === "Otro" ? item.boletera_sistema_operativo_otro || "Otro" : item.boletera_sistema_operativo || "",
           "Punto de venta": item.boletera_punto_venta || "",
           "Contador delantero": item.boletera_contador_delantero ? "Sí" : "No",
           "Contador trasero": item.boletera_contador_trasero ? "Sí" : "No",
           GPS: item.boletera_gps || "",
         } : categoriaVista === "cctv" ? {
-          DVR: item.cctv_dvr === "Otro" ? item.cctv_dvr_otro || "Otro" : item.cctv_dvr || "",
+          DVR: !item.cctv_tiene_dvr ? "SIN DVR (Retirado / Incompleto)" : (item.cctv_dvr === "Otro" ? item.cctv_dvr_otro || "Otro" : item.cctv_dvr || ""),
           "Canales analógicos": item.cctv_canales_analogicos ?? "",
           "Canales IP": item.cctv_canales_ip ?? "",
           Cámaras: camarasTexto,
@@ -765,7 +1509,33 @@ function InventarioEquipos() {
         } : {
           Equipamiento: equipamiento.join(", ") || "Sin equipos registrados",
         }
-        return [{ _autobusId: autobus.id, _equipamiento: equipamiento, ...base, ...detalle }]
+        const textoTraspasoSociedad = traspasosBus
+          .map((t) => `${t.componente_nombre}${t.numero_serie ? ` (${t.numero_serie})` : ""} de Unidad ${t.autobus_origen_numero} [${t.sociedad_origen} → ${t.sociedad_destino}]`)
+          .join("; ")
+        const textoReposicion = reposicionesBus
+          .map((m) => `${m.folio}: ${m.motivo}`)
+          .join("; ")
+        return [{
+          _autobusId: autobus.id,
+          _autobusObj: autobus,
+          _equipamiento: equipamiento,
+          _tieneEquipos: Boolean(
+            item?.tiene_boletera ||
+            item?.tiene_cctv ||
+            item?.tiene_tpv ||
+            item?.conectividad_tiene_modem ||
+            item?.tiene_tablet ||
+            item?.tiene_camara_inteligente
+          ),
+          _traspasosSociedad: traspasosBus,
+          _reposicionesPendientes: reposicionesBus,
+          _incompleto: evalComp.incompleto,
+          "Componentes faltantes": evalComp.resumenFaltantes,
+          "Traspaso inter-sociedad": textoTraspasoSociedad,
+          "Pendiente reposición": textoReposicion,
+          ...base,
+          ...detalle,
+        }]
       })
 
   const textoTabla = inventarioNormalizarTexto(busquedaVista)
@@ -785,11 +1555,13 @@ function InventarioEquipos() {
     }, key)
   }
 
-  function check(etiqueta, key, destacado = false, despuesDeCambiar = null) {
+  function check(etiqueta, key, destacado = false, despuesDeCambiar = null, extra = {}) {
     return (0, U.jsx)(InventarioCheck, {
       etiqueta,
       valor: registro?.[key],
       destacado,
+      tag: extra.tag ?? "",
+      idle: Boolean(extra.idle),
       disabled: !puedeEditar,
       onChange: (valor) => {
         cambiar(key, valor)
@@ -805,7 +1577,11 @@ function InventarioEquipos() {
   function exportarVistaActual() {
     if (filasVistaFiltradas.length === 0) return setError("La vista actual no tiene datos para exportar.")
     const escapar = (valor) => `"${String(valor ?? "").replaceAll('"', '""')}"`
-    const contenido = [columnasVista, ...filasVistaFiltradas.map((fila) => columnasVista.map((columna) => fila[columna] ?? ""))]
+    const colsBase = columnasVista.filter((c) => c !== "Acciones")
+    const colsCsv = categoriaVista === "sims" || colsBase.includes("Traspaso inter-sociedad")
+      ? colsBase
+      : [...colsBase, "Traspaso inter-sociedad"]
+    const contenido = [colsCsv, ...filasVistaFiltradas.map((fila) => colsCsv.map((columna) => fila[columna] ?? ""))]
       .map((fila) => fila.map(escapar).join(","))
       .join("\r\n")
     const blob = new Blob(["\ufeff", contenido], { type: "text/csv;charset=utf-8" })
@@ -888,14 +1664,67 @@ function InventarioEquipos() {
       error && (0, U.jsx)("p", { role: "alert", className: "rounded-lg bg-[var(--color-danger-bg)] px-3 py-2 text-sm text-[var(--color-danger)]", children: error }),
       aviso && (0, U.jsx)("p", { role: "status", className: "rounded-lg bg-[var(--color-teal-bg)] px-3 py-2 text-sm text-[var(--color-teal)]", children: aviso }),
       mostrarCatalogos && puedeAdministrarCatalogos && (0, U.jsxs)("section", {
-        className: "grid gap-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 md:grid-cols-3",
+        className: "invform-catalogs-grid rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4",
         children: [
           administrarLista("Modelos de módem", "modelo_modem", modelosModem, nuevoModelo, setNuevoModelo),
           administrarLista("Posiciones de cámara", "posicion_camara", catalogoPosiciones, nuevaPosicion, setNuevaPosicion),
           administrarLista("Tipos de bandeja", "tipo_bandeja", catalogoBandejas, nuevoTipoBandeja, setNuevoTipoBandeja),
         ],
       }),
-      (0, U.jsxs)("section", {
+      (0, U.jsxs)("div", {
+        className: "invmov-subnav",
+        children: [
+          (0, U.jsx)("button", {
+            type: "button",
+            onClick: () => setSubVistaInventario("flota"),
+            className: `invmov-subtab ${subVistaInventario === "flota" ? "is-active" : ""}`,
+            children: "Flota y Equipamiento",
+          }),
+          (0, U.jsxs)("button", {
+            type: "button",
+            onClick: () => setSubVistaInventario("movimientos"),
+            className: `invmov-subtab ${subVistaInventario === "movimientos" ? "is-active" : ""}`,
+            children: [
+              "Autorizaciones e Historial Donante → Receptor",
+              conteoAlertasMov > 0 && (0, U.jsx)("span", {
+                className: "invmov-count-pill is-alert",
+                children: conteoAlertasMov,
+              }),
+            ],
+          }),
+          (0, U.jsxs)("button", {
+            type: "button",
+            onClick: () => setSubVistaInventario("resguardo"),
+            className: `invmov-subtab ${subVistaInventario === "resguardo" ? "is-active" : ""}`,
+            children: [
+              "En Resguardo (Base / Almacén)",
+              (0, U.jsx)("span", {
+                className: "invmov-count-pill",
+                children: conteoItemsResguardo,
+              }),
+            ],
+          }),
+        ],
+      }),
+      subVistaInventario === "movimientos" && (0, U.jsx)(SubvistaMovimientosHistorial, {
+        movimientos: movimientosEquipo,
+        itemsMovimiento,
+        usuariosMap: usuariosMovMap,
+        esJefaturaRol,
+        esCoordinador,
+        onAbrirDictamen: (mov, items) => setModalDictamenMov({ mov, items }),
+        onAbrirRetiro: (mov, items) => setModalRetiroMov({ mov, items }),
+        onAbrirProcesarCustodia: (items, busDestinoId) => setModalProcesarCustodia({ items, busDestinoId }),
+        onMarcarReposicionAtendida: marcarReposicionAtendida,
+        onVerFoto: (titulo, ruta) => setVisorFotoMov({ titulo, ruta }),
+      }),
+      subVistaInventario === "resguardo" && (0, U.jsx)(SubvistaBolsaResguardo, {
+        itemsMovimiento,
+        movimientosMap,
+        onAbrirProcesarCustodia: (items, busDestinoId) => setModalProcesarCustodia({ items, busDestinoId }),
+        onVerFoto: (titulo, ruta) => setVisorFotoMov({ titulo, ruta }),
+      }),
+      subVistaInventario === "flota" && (0, U.jsxs)("section", {
         className: "space-y-3",
         children: [
           (0, U.jsxs)("div", { className: "flex flex-wrap items-end justify-between gap-3", children: [
@@ -958,10 +1787,61 @@ function InventarioEquipos() {
                     children: columnasVista.map((columna) => (0, U.jsx)("td", {
                       className: "max-w-[280px] px-3 py-2.5 align-top",
                       children: columna === "Autobús"
-                        ? (0, U.jsx)("button", { type: "button", title: "Consultar inventario del autobús", onClick: () => { const autobus = autobuses.find((item) => item.id === fila._autobusId); if (autobus) seleccionarAutobus(autobus) }, className: "tabular cursor-pointer font-medium text-[var(--color-teal)] hover:underline", children: fila[columna] })
+                        ? (0, U.jsxs)("div", {
+                            style: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "0.25rem" },
+                            children: [
+                              (0, U.jsx)("button", { type: "button", title: "Consultar inventario del autobús", onClick: () => { const autobus = autobuses.find((item) => item.id === fila._autobusId) || fila._autobusObj; if (autobus) seleccionarAutobus(autobus) }, className: "tabular cursor-pointer font-medium text-[var(--color-teal)] hover:underline", children: fila[columna] }),
+                              fila._traspasosSociedad?.length > 0 && (0, U.jsx)("span", {
+                                className: "invmov-badge-sociedad",
+                                title: fila["Traspaso inter-sociedad"],
+                                children: `⚠️ Equipo Soc. ${Array.from(new Set(fila._traspasosSociedad.map((t) => t.sociedad_origen))).join("/")}`,
+                              }),
+                              fila._reposicionesPendientes?.length > 0 && (0, U.jsx)("span", {
+                                className: "invmov-badge-reposicion",
+                                title: fila["Pendiente reposición"],
+                                children: "🔧 Pendiente reposición",
+                              }),
+                            ],
+                          })
+                        : columna === "Acciones"
+                          ? (0, U.jsxs)("div", {
+                              className: "invmov-action-cell",
+                              children: [
+                                (0, U.jsx)("button", {
+                                  type: "button",
+                                  onClick: () => {
+                                    const autobus = autobuses.find((item) => item.id === fila._autobusId) || fila._autobusObj
+                                    if (autobus) seleccionarAutobus(autobus)
+                                  },
+                                  className: "invmov-btn invmov-btn-xs",
+                                  children: idsAutobusesEditables.has(fila._autobusId) ? "Editar" : "Ver",
+                                }),
+                                (0, U.jsx)("button", {
+                                  type: "button",
+                                  disabled: !fila._tieneEquipos || !idsAutobusesEditables.has(fila._autobusId),
+                                  title: !fila._tieneEquipos
+                                    ? "Esta unidad no tiene equipamiento activo registrado para retirar"
+                                    : !idsAutobusesEditables.has(fila._autobusId)
+                                      ? "Unidad fuera de tus bases autorizadas"
+                                      : "Desinstalar o traspasar tecnología / componentes de esta unidad",
+                                  onClick: () => {
+                                    const autobus = autobuses.find((item) => item.id === fila._autobusId) || fila._autobusObj
+                                    if (autobus) setBusMoverOrigen(autobus)
+                                  },
+                                  className: "invmov-btn invmov-btn-teal invmov-btn-xs",
+                                  children: "Mover / Retirar",
+                                }),
+                              ],
+                            })
                         : columna === "Equipamiento"
                           ? fila._equipamiento?.length
-                            ? (0, U.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: "4px" }, children: fila._equipamiento.map((sistema) => (0, U.jsx)("span", { style: { ...coloresEquipamiento[sistema], display: "inline-flex", alignItems: "center", borderRadius: "9999px", padding: "2px 8px", fontSize: "11px", fontWeight: 600, whiteSpace: "nowrap" }, children: sistema }, sistema)) })
+                            ? (0, U.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: "4px" }, children: fila._equipamiento.map((sistema) => {
+                                const esIncompletoChip = sistema.startsWith("Boletera (Sin") || sistema.startsWith("CCTV (Sin")
+                                const estiloChip = esIncompletoChip
+                                  ? { backgroundColor: "#fef3c7", color: "#b45309", border: "1px solid #f59e0b" }
+                                  : (coloresEquipamiento[sistema] || { backgroundColor: "#e2e8f0", color: "#334155" })
+                                return (0, U.jsx)("span", { style: { ...estiloChip, display: "inline-flex", alignItems: "center", borderRadius: "9999px", padding: "2px 8px", fontSize: "11px", fontWeight: 600, whiteSpace: "nowrap" }, children: esIncompletoChip ? `🧩 ${sistema}` : sistema }, sistema)
+                              }) })
                             : (0, U.jsx)("span", { style: { backgroundColor: "var(--color-danger-bg)", color: "var(--color-danger)", display: "inline-flex", alignItems: "center", borderRadius: "9999px", padding: "3px 9px", fontSize: "11px", fontWeight: 600, whiteSpace: "nowrap" }, children: "Sin equipos registrados" })
                           : fila[columna] || "—",
                     }, `${index}-${columna}`)),
@@ -985,134 +1865,589 @@ function InventarioEquipos() {
         ],
       }),
       cargando && (0, U.jsx)("p", { className: "py-6 text-center text-sm text-[var(--color-text-muted)]", children: "Cargando inventario…" }),
-      busSeleccionado && registro && !cargando && (0, U.jsxs)(U.Fragment, { children: [
-        (0, U.jsx)("button", { type: "button", "aria-label": "Cerrar detalle de autobús", onClick: cerrarDetalle, style: { position: "fixed", inset: 0, zIndex: 40, background: "rgba(0,0,0,0.45)" }, className: "cursor-default" }),
-        (0, U.jsxs)("div", {
-          role: "dialog",
-          "aria-modal": true,
-          "aria-labelledby": "inventario-modal-titulo",
-          tabIndex: -1,
-          onKeyDown: (evento) => evento.key === "Escape" && cerrarDetalle(),
-          style: { position: "fixed", left: "50%", top: "50%", zIndex: 50, width: "min(96vw, 72rem)", maxHeight: "92vh", transform: "translate(-50%, -50%)" },
-          className: "overflow-y-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 shadow-2xl sm:p-6",
-          children: [
-        (0, U.jsxs)("div", { className: "space-y-4", children: [
+      busSeleccionado && registro && !cargando && (() => {
+        const evalModal = inventarioEvaluarCompletitud(registro, camaras.length)
+        const camarasOtroItem = camarasActivas.find((item) => item.nombre === "Otro")
+        const camaraOtroSeleccionada = camarasOtroItem && camaras.some((c) => c.catalogo_id === camarasOtroItem.id)
+        const tieneAlgunEquipo = Boolean(
+          registro.tiene_boletera ||
+          registro.tiene_cctv ||
+          registro.tiene_tpv ||
+          registro.conectividad_tiene_modem ||
+          registro.tiene_tablet ||
+          registro.tiene_camara_inteligente
+        )
+
+        return (0, U.jsxs)(U.Fragment, { children: [
+          (0, U.jsx)("button", { type: "button", "aria-label": "Cerrar detalle de autobús", onClick: cerrarDetalle, className: "invform-backdrop" }),
           (0, U.jsxs)("div", {
-            className: "flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] pb-3",
+            role: "dialog",
+            "aria-modal": true,
+            "aria-labelledby": "inventario-modal-titulo",
+            tabIndex: -1,
+            onKeyDown: (evento) => evento.key === "Escape" && cerrarDetalle(),
+            className: "invform-dialog",
             children: [
-              (0, U.jsxs)("div", { children: [
-                (0, U.jsx)("h3", { id: "inventario-modal-titulo", className: "text-base font-semibold", children: busSeleccionado.autobus }),
-                (0, U.jsxs)("p", { className: "text-sm text-[var(--color-text-muted)]", children: [busSeleccionado.base || "Sin base", " · Servicio: ", busSeleccionado.servicio || "Sin especificar"] }),
-              ] }),
-              (0, U.jsxs)("div", { className: "flex items-center gap-2", children: [
-                (0, U.jsx)("span", { className: `rounded-full px-2.5 py-1 text-xs font-medium ${puedeEditar ? "bg-[var(--color-teal-bg)] text-[var(--color-teal)]" : "bg-gray-100 text-gray-600"}`, children: puedeEditar ? "Edición permitida" : "Solo consulta" }),
-                (0, U.jsx)("button", { type: "button", onClick: cerrarDetalle, className: "rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium", children: "Cerrar" }),
-              ] }),
+              /* Encabezado fijo */
+              (0, U.jsxs)("header", {
+                className: "invform-header",
+                children: [
+                  (0, U.jsxs)("div", {
+                    className: "invform-header-left",
+                    children: [
+                      (0, U.jsxs)("div", {
+                        className: "invform-title-row",
+                        children: [
+                          (0, U.jsx)("h3", { id: "inventario-modal-titulo", className: "invform-bus-title tabular", children: `Autobús ${busSeleccionado.autobus}` }),
+                          tieneAlgunEquipo && (0, U.jsx)("span", {
+                            className: `invform-status-pill ${evalModal.incompleto ? "is-warn" : "is-ok"}`,
+                            children: evalModal.incompleto ? `🧩 Incompleto (${evalModal.resumenFaltantes})` : "✓ Equipamiento completo",
+                          }),
+                          (0, U.jsx)("span", {
+                            className: `invform-status-pill ${puedeEditar ? "is-edit" : "is-readonly"}`,
+                            children: puedeEditar ? "Edición permitida" : "Solo consulta",
+                          }),
+                        ],
+                      }),
+                      (0, U.jsxs)("div", {
+                        className: "invform-meta-row",
+                        children: [
+                          (0, U.jsx)("span", { className: "invform-meta-pill", children: `Base: ${busSeleccionado.base || "Sin base"}` }),
+                          (0, U.jsx)("span", { className: "invform-meta-pill", children: `Servicio: ${busSeleccionado.servicio || "Sin especificar"}` }),
+                          busSeleccionado.sociedad && (0, U.jsx)("span", { className: "invform-meta-pill", children: `Sociedad: ${busSeleccionado.sociedad}` }),
+                          busSeleccionado.rol && (0, U.jsx)("span", { className: "invform-meta-pill", children: `Rol: ${busSeleccionado.rol}` }),
+                        ],
+                      }),
+                    ],
+                  }),
+                  (0, U.jsxs)("div", {
+                    className: "invform-header-actions",
+                    children: [
+                      puedeEditar && tieneAlgunEquipo && (0, U.jsx)("button", {
+                        type: "button",
+                        onClick: () => {
+                          const b = busSeleccionado
+                          cerrarDetalle()
+                          setBusMoverOrigen(b)
+                        },
+                        className: "invmov-btn invmov-btn-teal invmov-btn-xs",
+                        children: "Mover / Retirar equipo",
+                      }),
+                      (0, U.jsx)("button", { type: "button", onClick: cerrarDetalle, className: "invform-btn-secondary", children: "Cerrar" }),
+                    ],
+                  }),
+                ],
+              }),
+
+              /* Cuerpo desplazable con secciones limpias */
+              (0, U.jsxs)("div", {
+                className: "invform-body",
+                children: [
+                  (traspasosSociedadPorBus.get(busSeleccionado.id) || []).length > 0 && (0, U.jsxs)("div", {
+                    className: "invmov-alert invmov-alert-amber",
+                    children: [
+                      (0, U.jsx)("p", { style: { fontWeight: 700, marginBottom: "0.25rem" }, children: `⚠️ Alerta contable: Esta unidad (${busSeleccionado.sociedad || "—"}) opera con equipamiento cedido de otra sociedad:` }),
+                      ...(traspasosSociedadPorBus.get(busSeleccionado.id) || []).map((t) => (0, U.jsx)("p", {
+                        key: t.id,
+                        style: { fontSize: "0.8rem" },
+                        children: `• ${t.componente_nombre}${t.numero_serie ? ` (Serie: ${t.numero_serie})` : ""} — proveniente del Autobús ${t.autobus_origen_numero} (Sociedad ${t.sociedad_origen} · Base ${t.base_origen})`,
+                      })),
+                    ],
+                  }),
+
+                  !aplicaRegular && !aplicaPlus && (0, U.jsx)("p", {
+                    className: "rounded-lg bg-[var(--color-amber-bg)] px-3 py-2 text-sm text-[var(--color-amber)]",
+                    children: "El servicio de esta unidad no corresponde a las categorías configuradas para el inventario.",
+                  }),
+
+                  /* 1. BOLETERA */
+                  aplicaBoletera && (0, U.jsxs)(InventarioSeccion, {
+                    titulo: "Sistema de Boletera",
+                    subtitulo: "Punto de venta a bordo, periféricos y conteo de pasajeros",
+                    activo: registro.tiene_boletera,
+                    toggleLabel: registro.tiene_boletera ? "Tiene boletera" : "Sin boletera",
+                    disabledToggle: !puedeEditar,
+                    onToggle: (v) => cambiar("tiene_boletera", v),
+                    badge: registro.tiene_boletera
+                      ? (0, U.jsx)("span", {
+                          className: `invform-status-pill ${evalModal.faltantesBoletera.length > 0 ? "is-warn" : "is-ok"}`,
+                          children: evalModal.faltantesBoletera.length > 0 ? `Falta: ${evalModal.faltantesBoletera.join(", ")}` : "Kit completo",
+                        })
+                      : null,
+                    children: [
+                      (0, U.jsxs)("div", {
+                        className: registro.boletera_sistema_operativo === "Otro" ? "invform-grid-4" : "invform-grid-3",
+                        children: [
+                          campo("Sistema operativo", "boletera_sistema_operativo", { tipo: "select", opciones: ["Windows", "Ubuntu", "Debian", "Otro"].map((value) => ({ value, label: value })) }),
+                          registro.boletera_sistema_operativo === "Otro" && campo("Especifica el sistema operativo", "boletera_sistema_operativo_otro"),
+                          campo("Punto de venta", "boletera_punto_venta", { tipo: "select", opciones: ["MOVILDATA", "BOLABO"].map((value) => ({ value, label: value })) }),
+                          campo("Fuente de señal GPS", "boletera_gps", { tipo: "select", opciones: ["Interfaz", "Módem"].map((value) => ({ value, label: value })) }),
+                        ],
+                      }),
+
+                      (0, U.jsxs)("div", {
+                        className: "invform-subbox",
+                        children: [
+                          (0, U.jsxs)("div", {
+                            className: "invform-subbox-head",
+                            children: [
+                              (0, U.jsx)("span", { className: "invform-subbox-title", children: "Componentes físicos presentes en la unidad" }),
+                              (0, U.jsx)("span", { className: "invform-mini-tag is-muted", children: `${evalModal.componentesBoletera.length} instalados` }),
+                            ],
+                          }),
+                          (0, U.jsx)("p", {
+                            className: "invform-subbox-desc",
+                            children: "Desmarca cualquier periférico faltante. Si la unidad trabaja con GPS por Módem pero conserva físicamente la Tarjeta o Antena GPS desconectadas, déjalas marcadas para tenerlas inventariadas.",
+                          }),
+                          (0, U.jsxs)("div", {
+                            className: "invform-check-grid",
+                            children: [
+                              check("Mini-PC", "boletera_mini_pc", true),
+                              check("Monitor", "boletera_monitor", true),
+                              check("Impresora térmica", "boletera_impresora", true),
+                              check("Lector de códigos", "boletera_lector_qr", true),
+                              check(
+                                "Interfaz / Tarjeta GPS",
+                                "boletera_tarjeta_gps",
+                                true,
+                                null,
+                                registro.boletera_gps === "Módem"
+                                  ? { tag: "Sin uso", idle: true }
+                                  : { tag: "Arduino" }
+                              ),
+                              check(
+                                "Antena GPS",
+                                "boletera_antena_gps",
+                                true,
+                                null,
+                                registro.boletera_gps === "Módem"
+                                  ? { tag: "Sin uso", idle: true }
+                                  : {}
+                              ),
+                              check("Hub USB", "boletera_hub_usb", false, null, { tag: "Opcional" }),
+                            ],
+                          }),
+                        ],
+                      }),
+
+                      (0, U.jsxs)("div", {
+                        className: "invform-subbox",
+                        children: [
+                          (0, U.jsx)("div", {
+                            className: "invform-subbox-head",
+                            children: (0, U.jsx)("span", { className: "invform-subbox-title", children: "Contadores de pasajeros" }),
+                          }),
+                          (0, U.jsxs)("div", {
+                            className: "invform-grid-2",
+                            children: [
+                              check("Contador delantero", "boletera_contador_delantero", true),
+                              check("Contador trasero", "boletera_contador_trasero", true),
+                            ],
+                          }),
+                        ],
+                      }),
+                    ],
+                  }),
+
+                  /* 2. CCTV */
+                  aplicaCctv && (0, U.jsxs)(InventarioSeccion, {
+                    titulo: "Sistema de Videovigilancia (CCTV)",
+                    subtitulo: "Grabador DVR, bandeja/almacenamiento, cámaras cableadas y acceso remoto",
+                    activo: registro.tiene_cctv,
+                    toggleLabel: registro.tiene_cctv ? "Tiene CCTV" : "Sin CCTV",
+                    disabledToggle: !puedeEditar,
+                    onToggle: (v) => cambiar("tiene_cctv", v),
+                    badge: registro.tiene_cctv
+                      ? (0, U.jsx)("span", {
+                          className: `invform-status-pill ${evalModal.faltantesCctv.length > 0 ? "is-warn" : "is-ok"}`,
+                          children: evalModal.faltantesCctv.length > 0 ? evalModal.faltantesCctv.join(" · ") : `${camaras.length} cámaras + DVR`,
+                        })
+                      : null,
+                    children: [
+                      /* Sub-bloque Grabador DVR y Almacenamiento */
+                      (0, U.jsxs)("div", {
+                        className: "invform-subbox",
+                        children: [
+                          (0, U.jsxs)("div", {
+                            className: "invform-subbox-head",
+                            children: [
+                              (0, U.jsx)("span", { className: "invform-subbox-title", children: "Grabador DVR y Medio de Almacenamiento" }),
+                              (0, U.jsxs)("label", {
+                                className: `invform-switch ${registro.cctv_tiene_dvr ? "is-on" : ""} ${!puedeEditar ? "is-disabled" : ""}`,
+                                children: [
+                                  (0, U.jsx)("input", {
+                                    type: "checkbox",
+                                    checked: Boolean(registro.cctv_tiene_dvr),
+                                    disabled: !puedeEditar,
+                                    onChange: (ev) => cambiar("cctv_tiene_dvr", ev.target.checked),
+                                  }),
+                                  (0, U.jsx)("span", { children: registro.cctv_tiene_dvr ? "DVR instalado físicamente" : "Sin DVR (solo cámaras en unidad)" }),
+                                ],
+                              }),
+                            ],
+                          }),
+                          registro.cctv_tiene_dvr
+                            ? (0, U.jsxs)(U.Fragment, {
+                                children: [
+                                  (0, U.jsxs)("div", {
+                                    className: registro.cctv_dvr === "Otro" ? "invform-grid-4" : "invform-grid-3",
+                                    children: [
+                                      campo("Marca / Modelo DVR", "cctv_dvr", { tipo: "select", opciones: ["MERIVA", "DASHCAM MERIVA DUAL", "HIKVISION", "Otro"].map((value) => ({ value, label: value })) }),
+                                      registro.cctv_dvr === "Otro" && campo("Especifica el DVR", "cctv_dvr_otro"),
+                                      campo("Canales analógicos", "cctv_canales_analogicos", { tipo: "number", min: 0, placeholder: "Ej. 4" }),
+                                      campo("Canales IP", "cctv_canales_ip", { tipo: "number", min: 0, placeholder: "Ej. 0" }),
+                                    ],
+                                  }),
+                                  (0, U.jsxs)("div", {
+                                    className: "invform-grid-2",
+                                    children: [
+                                      campo("Tipo de bandeja / encapsulado", "cctv_tipo_bandeja_id", { tipo: "select", opciones: bandejasActivas.map((item) => ({ value: item.id, label: `${inventarioEtiquetasBandejas[item.nombre] ?? item.nombre}${item.activo ? "" : " (inactivo)"}` })) }),
+                                      campo("Tipo de almacenamiento principal", "cctv_tipo_almacenamiento", { tipo: "select", opciones: inventarioTiposAlmacenamiento.map((value) => ({ value, label: inventarioEtiquetasAlmacenamiento[value] ?? value })) }),
+                                    ],
+                                  }),
+                                  microSdAplica && check("Cuenta con tarjeta SD / MicroSD como almacenamiento secundario", "cctv_microsd", true),
+                                ],
+                              })
+                            : (0, U.jsx)("p", {
+                                className: "invform-subbox-desc",
+                                style: { marginTop: 0 },
+                                children: "El autobús no cuenta actualmente con grabador DVR instalado, pero conserva su instalación/cámaras cableadas.",
+                              }),
+                        ],
+                      }),
+
+                      /* Sub-bloque Cámaras instaladas */
+                      (0, U.jsxs)("div", {
+                        className: "invform-subbox",
+                        children: [
+                          (0, U.jsxs)("div", {
+                            className: "invform-subbox-head",
+                            children: [
+                              (0, U.jsx)("span", { className: "invform-subbox-title", children: "Cámaras instaladas por posición" }),
+                              (0, U.jsx)("span", { className: "invform-mini-tag is-muted", children: `${camaras.length} seleccionadas` }),
+                            ],
+                          }),
+                          (0, U.jsx)("div", {
+                            className: "invform-check-grid",
+                            children: camarasActivas.map((item) =>
+                              (0, U.jsx)(InventarioCheck, {
+                                etiqueta: inventarioNombreCamara(item.nombre),
+                                valor: camaras.some((camara) => camara.catalogo_id === item.id),
+                                disabled: !puedeEditar,
+                                onChange: (marcada) => cambiarCamara(item.id, marcada),
+                              }, item.id)
+                            ),
+                          }),
+                          camaraOtroSeleccionada && camarasOtroItem && (0, U.jsx)(InventarioCampo, {
+                            etiqueta: "Especifica la posición de la cámara adicional («Otro»)",
+                            valor: camaras.find((camara) => camara.catalogo_id === camarasOtroItem.id)?.otro_texto ?? "",
+                            disabled: !puedeEditar,
+                            placeholder: "Ej. Maletero / Puerta trasera",
+                            onChange: (texto) => cambiarTextoOtro(camarasOtroItem.id, texto),
+                          }),
+                        ],
+                      }),
+
+                      /* Sub-bloque Acceso Remoto (cuando hay DVR) */
+                      registro.cctv_tiene_dvr && (0, U.jsxs)("div", {
+                        className: "invform-subbox",
+                        children: [
+                          (0, U.jsxs)("div", {
+                            className: "invform-subbox-head",
+                            children: [
+                              (0, U.jsx)("span", { className: "invform-subbox-title", children: "Acceso Remoto del DVR" }),
+                              (0, U.jsxs)("label", {
+                                className: `invform-switch ${registro.cctv_modulo_sim ? "is-on" : ""} ${!puedeEditar ? "is-disabled" : ""}`,
+                                children: [
+                                  (0, U.jsx)("input", {
+                                    type: "checkbox",
+                                    checked: Boolean(registro.cctv_modulo_sim),
+                                    disabled: !puedeEditar,
+                                    onChange: (ev) => cambiar("cctv_modulo_sim", ev.target.checked),
+                                  }),
+                                  (0, U.jsx)("span", { children: "Cuenta con Módulo SIM" }),
+                                ],
+                              }),
+                            ],
+                          }),
+                          registro.cctv_modulo_sim && (0, U.jsxs)("div", {
+                            className: registro.cctv_sim_instalada ? "invform-grid-3" : "invform-grid-2",
+                            children: [
+                              (0, U.jsxs)("div", {
+                                className: "invform-field",
+                                children: [
+                                  (0, U.jsx)("span", { className: "invform-label", children: "Tarjeta SIM en DVR" }),
+                                  check("Tiene SIM instalada", "cctv_sim_instalada", true),
+                                ],
+                              }),
+                              registro.cctv_sim_instalada
+                                ? (0, U.jsxs)(U.Fragment, {
+                                    children: [
+                                      campoOperadora("Operadora", "cctv_operadora"),
+                                      campo("ICC (19-20 caracteres alfanuméricos)", "cctv_icc", { placeholder: "8952..." }),
+                                    ],
+                                  })
+                                : campo("Modo de conexión alterno", "cctv_modo_conexion", { tipo: "select", opciones: ["WIFI", "Ethernet", "Fuera de Línea"].map((value) => ({ value, label: value })) }),
+                            ],
+                          }),
+                        ],
+                      }),
+                    ],
+                  }),
+
+                  /* 3. TPV */
+                  aplicaRegular && (0, U.jsx)(InventarioSeccion, {
+                    titulo: "Terminal Punto de Venta (TPV)",
+                    subtitulo: "Cobro electrónico bancario",
+                    activo: registro.tiene_tpv,
+                    toggleLabel: registro.tiene_tpv ? "Tiene TPV" : "Sin TPV",
+                    disabledToggle: !puedeEditar,
+                    onToggle: (v) => cambiar("tiene_tpv", v),
+                    children: (0, U.jsx)("div", {
+                      className: "invform-grid-2",
+                      children: campo("Número de serie de la TPV", "tpv_numero_serie", { placeholder: "Ingresa número de serie" }),
+                    }),
+                  }),
+
+                  /* 4. CONECTIVIDAD */
+                  (aplicaRegular || aplicaPlus) && (0, U.jsxs)(InventarioSeccion, {
+                    titulo: "Conectividad (Módem / Router)",
+                    subtitulo: "Enlace celular y tarjeta SIM de datos de la unidad",
+                    activo: Boolean(registro.conectividad_tiene_modem || registro.conectividad_tiene_sim),
+                    toggleLabel: registro.conectividad_tiene_modem ? "Tiene módem" : "Sin módem",
+                    disabledToggle: !puedeEditar,
+                    onToggle: (v) => cambiar("conectividad_tiene_modem", v),
+                    children: [
+                      (0, U.jsxs)("div", {
+                        className: "invform-grid-2",
+                        children: [
+                          campo("Modelo del módem", "conectividad_modelo_modem_id", { tipo: "select", opciones: modelosActivos.map((item) => ({ value: item.id, label: `${item.nombre}${item.activo ? "" : " (inactivo)"}` })) }),
+                          campo("Número de serie del módem", "conectividad_serie_modem", { placeholder: "Serie física del módem" }),
+                        ],
+                      }),
+                      (0, U.jsxs)("div", {
+                        className: "invform-subbox",
+                        children: [
+                          (0, U.jsxs)("div", {
+                            className: "invform-subbox-head",
+                            children: [
+                              (0, U.jsx)("span", { className: "invform-subbox-title", children: "Tarjeta SIM del Módem" }),
+                              (0, U.jsxs)("label", {
+                                className: `invform-switch ${registro.conectividad_tiene_sim ? "is-on" : ""} ${!puedeEditar ? "is-disabled" : ""}`,
+                                children: [
+                                  (0, U.jsx)("input", {
+                                    type: "checkbox",
+                                    checked: Boolean(registro.conectividad_tiene_sim),
+                                    disabled: !puedeEditar,
+                                    onChange: (ev) => cambiar("conectividad_tiene_sim", ev.target.checked),
+                                  }),
+                                  (0, U.jsx)("span", { children: registro.conectividad_tiene_sim ? "Con SIM instalada" : "Sin SIM" }),
+                                ],
+                              }),
+                            ],
+                          }),
+                          registro.conectividad_tiene_sim && (0, U.jsxs)("div", {
+                            className: "invform-grid-2",
+                            children: [
+                              campoOperadora("Operadora", "conectividad_operadora"),
+                              campo("ICC (19-20 caracteres alfanuméricos)", "conectividad_icc", { placeholder: "8952..." }),
+                            ],
+                          }),
+                        ],
+                      }),
+                    ],
+                  }),
+
+                  /* 5. BITÁCORA ELECTRÓNICA */
+                  aplicaPlus && (0, U.jsxs)(InventarioSeccion, {
+                    titulo: "Bitácora Electrónica (Tablet)",
+                    subtitulo: "Tableta de operador y línea celular asociada",
+                    activo: registro.tiene_tablet,
+                    toggleLabel: registro.tiene_tablet ? "Tiene tablet" : "Sin tablet",
+                    disabledToggle: !puedeEditar,
+                    onToggle: (v) => cambiar("tiene_tablet", v),
+                    children: [
+                      (0, U.jsxs)("div", {
+                        className: "invform-grid-2",
+                        children: [
+                          campo("Número de serie de la tablet", "tablet_numero_serie", { placeholder: "Serie de la unidad" }),
+                          (0, U.jsxs)("div", {
+                            className: "invform-field",
+                            children: [
+                              (0, U.jsx)("span", { className: "invform-label", children: "Tarjeta SIM en Tablet" }),
+                              check("Tiene SIM instalada", "tablet_tiene_sim", true),
+                            ],
+                          }),
+                        ],
+                      }),
+                      registro.tablet_tiene_sim && (0, U.jsxs)("div", {
+                        className: "invform-grid-2",
+                        children: [
+                          campoOperadora("Operadora", "tablet_operadora"),
+                          campo("ICC (19-20 caracteres alfanuméricos)", "tablet_icc", { placeholder: "8952..." }),
+                        ],
+                      }),
+                    ],
+                  }),
+
+                  /* 6. CÁMARA INTELIGENTE */
+                  aplicaPlus && (0, U.jsx)(InventarioSeccion, {
+                    titulo: "Cámara Inteligente (ADAS / Telemetría)",
+                    subtitulo: "Sensor inteligente de cabina y conducción",
+                    activo: registro.tiene_camara_inteligente,
+                    toggleLabel: registro.tiene_camara_inteligente ? "Tiene cámara inteligente" : "Sin cámara inteligente",
+                    disabledToggle: !puedeEditar,
+                    onToggle: (v) => cambiar("tiene_camara_inteligente", v),
+                    children: (0, U.jsxs)("div", {
+                      className: registro.camara_inteligente_marca === "Otro" ? "invform-grid-3" : "invform-grid-2",
+                      children: [
+                        campo("Marca", "camara_inteligente_marca", { tipo: "select", opciones: ["Samsara", "Motive", "Otro"].map((value) => ({ value, label: value })) }),
+                        registro.camara_inteligente_marca === "Otro" && campo("Especifica la marca", "camara_inteligente_marca_otro"),
+                        campo("Modo de operación", "camara_inteligente_modo", { tipo: "select", opciones: ["Escucha", "Telemetría"].map((value) => ({ value, label: value })) }),
+                      ],
+                    }),
+                  }),
+
+                  /* 7. HISTORIAL DE CAMBIOS */
+                  registro.id && puedeVerHistorial && (0, U.jsx)(InventarioSeccion, {
+                    titulo: "Historial de cambios de la unidad",
+                    subtitulo: `${historial.length} registros recientes`,
+                    activo: false,
+                    children: historial.length
+                      ? (0, U.jsx)("div", {
+                          className: "invform-history-list",
+                          children: historial.map((evento) => (0, U.jsxs)("article", {
+                            className: "invform-history-item",
+                            children: [
+                              (0, U.jsxs)("div", {
+                                style: { flex: "1 1 320px", minWidth: 0 },
+                                children: [
+                                  (0, U.jsx)("p", { style: { fontWeight: 600, color: "#1e293b" }, children: evento.evento === "alta" ? "Alta de inventario" : evento.evento === "cambio_camaras" ? "Cambio de cámaras" : "Edición de inventario" }),
+                                  (0, U.jsx)("p", { style: { fontSize: "0.75rem", color: "#64748b", marginTop: "2px" }, children: `${evento.usuario_nombre || evento.usuario_id || "Usuario desconocido"} · Base: ${evento.base || "—"}` }),
+                                  (0, U.jsx)("p", {
+                                    style: { fontSize: "0.75rem", color: "#475569", marginTop: "4px", wordBreak: "break-word" },
+                                    children: evento.evento === "cambio_camaras"
+                                      ? JSON.stringify(evento.detalle)
+                                      : evento.evento === "alta"
+                                        ? "Registro inicial capturado"
+                                        : Object.entries(evento.detalle ?? {}).map(([key, cambio]) => `${key}: ${JSON.stringify(cambio.de)} → ${JSON.stringify(cambio.a)}`).join(" · "),
+                                  }),
+                                ],
+                              }),
+                              (0, U.jsx)("time", {
+                                style: { fontSize: "0.75rem", color: "#64748b", whiteSpace: "nowrap" },
+                                dateTime: evento.created_at,
+                                children: new Date(evento.created_at).toLocaleString("es-MX"),
+                              }),
+                            ],
+                          }, evento.id)),
+                        })
+                      : (0, U.jsx)("p", { style: { fontSize: "0.85rem", color: "#64748b" }, children: "Sin cambios registrados." }),
+                  }),
+                ],
+              }),
+
+              /* Pie fijo con retroalimentación inline y acciones */
+              (0, U.jsxs)("footer", {
+                className: "invform-footer",
+                children: [
+                  (0, U.jsxs)("div", {
+                    className: "invform-footer-msg",
+                    children: [
+                      error && (0, U.jsx)("p", {
+                        role: "alert",
+                        style: { background: "var(--color-danger-bg)", color: "var(--color-danger)", padding: "6px 12px", borderRadius: "8px", fontWeight: 600 },
+                        children: error,
+                      }),
+                      !error && aviso && (0, U.jsx)("p", {
+                        role: "status",
+                        style: { background: "var(--color-teal-bg)", color: "var(--color-teal)", padding: "6px 12px", borderRadius: "8px", fontWeight: 600 },
+                        children: `✓ ${aviso}`,
+                      }),
+                    ],
+                  }),
+                  (0, U.jsxs)("div", {
+                    className: "invform-footer-btns",
+                    children: [
+                      (0, U.jsx)("button", { type: "button", onClick: cerrarDetalle, className: "invform-btn-secondary", children: "Cancelar" }),
+                      (aplicaRegular || aplicaPlus) && (0, U.jsx)("button", {
+                        type: "button",
+                        disabled: !puedeEditar || guardando,
+                        onClick: guardarInventario,
+                        className: "invform-btn-primary",
+                        children: guardando ? "Guardando…" : "Guardar inventario",
+                      }),
+                    ],
+                  }),
+                ],
+              }),
             ],
           }),
-          !aplicaRegular && !aplicaPlus && (0, U.jsx)("p", { className: "rounded-lg bg-[var(--color-amber-bg)] px-3 py-2 text-sm text-[var(--color-amber)]", children: "El servicio de esta unidad no corresponde a las categorías configuradas para el inventario." }),
-          aplicaBoletera && (0, U.jsx)(InventarioSeccion, { titulo: "Boletera", children: (0, U.jsxs)("div", { className: "space-y-3", children: [
-            check("Tiene boletera", "tiene_boletera"),
-            registro.tiene_boletera && (0, U.jsxs)("div", { className: "grid gap-3 border-l-2 border-[var(--color-border)] pl-4 sm:grid-cols-2", children: [
-              campo("Sistema operativo", "boletera_sistema_operativo", { tipo: "select", opciones: ["Windows", "Ubuntu", "Debian", "Otro"].map((value) => ({ value, label: value })) }),
-              registro.boletera_sistema_operativo === "Otro" && campo("Especifica el sistema operativo", "boletera_sistema_operativo_otro"),
-              campo("Punto de venta", "boletera_punto_venta", { tipo: "select", opciones: ["MOVILDATA", "BOLABO"].map((value) => ({ value, label: value })) }),
-              (0, U.jsxs)("div", { className: "sm:col-span-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-3", children: [
-                (0, U.jsx)("p", { className: "mb-1 text-sm font-semibold text-[var(--color-text)]", children: "Contadores de pasajeros" }),
-                (0, U.jsxs)("div", { className: "grid gap-2 sm:grid-cols-2", children: [
-                  check("Contador delantero", "boletera_contador_delantero", true),
-                  check("Contador trasero", "boletera_contador_trasero", true),
-                ] }),
-              ] }),
-              campo("GPS", "boletera_gps", { tipo: "select", opciones: ["Interfaz", "Módem"].map((value) => ({ value, label: value })) }),
-            ] }),
-          ] }) }),
-          aplicaCctv && (0, U.jsx)(InventarioSeccion, { titulo: "CCTV", children: (0, U.jsxs)("div", { className: "space-y-3", children: [
-            check("Tiene CCTV", "tiene_cctv"),
-            registro.tiene_cctv && (0, U.jsxs)("div", { className: "space-y-4 border-l-2 border-[var(--color-border)] pl-4", children: [
-              (0, U.jsxs)("div", { className: "grid gap-3 sm:grid-cols-2", children: [
-                campo("DVR", "cctv_dvr", { tipo: "select", opciones: ["MERIVA", "DASHCAM MERIVA DUAL", "HIKVISION", "Otro"].map((value) => ({ value, label: value })) }),
-                registro.cctv_dvr === "Otro" && campo("Especifica el DVR", "cctv_dvr_otro"),
-                campo("Canales analógicos", "cctv_canales_analogicos", { tipo: "number", min: 0 }),
-                campo("Canales IP", "cctv_canales_ip", { tipo: "number", min: 0 }),
-                campo("Tipo de bandeja", "cctv_tipo_bandeja_id", { tipo: "select", opciones: bandejasActivas.map((item) => ({ value: item.id, label: `${inventarioEtiquetasBandejas[item.nombre] ?? item.nombre}${item.activo ? "" : " (inactivo)"}` })) }),
-              ] }),
-              (0, U.jsxs)("div", { children: [
-                (0, U.jsx)("p", { className: "mb-1 text-sm font-medium", children: "Cámaras instaladas" }),
-                (0, U.jsx)("div", { className: "grid gap-x-4 sm:grid-cols-2", children: camarasActivas.map((item) => (0, U.jsxs)("div", { children: [
-                  (0, U.jsx)(InventarioCheck, { etiqueta: inventarioNombreCamara(item.nombre), valor: camaras.some((camara) => camara.catalogo_id === item.id), disabled: !puedeEditar, onChange: (marcada) => cambiarCamara(item.id, marcada) }),
-                  item.nombre === "Otro" && camaras.some((camara) => camara.catalogo_id === item.id) && (0, U.jsx)("input", { value: camaras.find((camara) => camara.catalogo_id === item.id)?.otro_texto ?? "", disabled: !puedeEditar, onChange: (evento) => cambiarTextoOtro(item.id, evento.target.value), placeholder: "Especifica la posición", className: "mb-2 ml-6 rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm" }),
-                ] }, item.id)) }),
-              ] }),
-              (0, U.jsxs)("div", { className: "space-y-2 border-t border-[var(--color-border)] pt-3", children: [
-                (0, U.jsx)("h4", { className: "text-sm font-semibold", children: "Tipo de Almacenamiento" }),
-                (0, U.jsxs)("div", { className: "grid gap-3 sm:grid-cols-2", children: [
-                  campo("Tipo:", "cctv_tipo_almacenamiento", { tipo: "select", opciones: inventarioTiposAlmacenamiento.map((value) => ({ value, label: inventarioEtiquetasAlmacenamiento[value] ?? value })) }),
-                  microSdAplica && check("Tarjeta SD / MicroSD como almacenamiento secundario", "cctv_microsd", true),
-                ] }),
-              ] }),
-              (0, U.jsxs)("div", { className: "space-y-2 border-t border-[var(--color-border)] pt-3", children: [
-                (0, U.jsx)("h4", { className: "text-sm font-semibold", children: "Acceso Remoto" }),
-                check("Módulo SIM", "cctv_modulo_sim", true),
-                registro.cctv_modulo_sim && (0, U.jsxs)("div", { className: "grid gap-3 border-l-2 border-[var(--color-border)] pl-4 sm:grid-cols-2", children: [
-                  check("Tiene SIM instalada", "cctv_sim_instalada"),
-                  registro.cctv_sim_instalada
-                    ? (0, U.jsxs)(U.Fragment, { children: [campoOperadora("Operadora", "cctv_operadora"), campo("ICC (19-20 caracteres alfanuméricos)", "cctv_icc")] })
-                    : campo("Modo de conexión", "cctv_modo_conexion", { tipo: "select", opciones: ["WIFI", "Ethernet", "Fuera de Línea"].map((value) => ({ value, label: value })) }),
-                ] }),
-              ] }),
-            ] }),
-          ] }) }),
-          aplicaRegular && (0, U.jsx)(InventarioSeccion, { titulo: "TPV", children: (0, U.jsxs)("div", { className: "space-y-3", children: [check("Tiene TPV", "tiene_tpv"), registro.tiene_tpv && campo("Número de serie", "tpv_numero_serie")] }) }),
-          (aplicaRegular || aplicaPlus) && (0, U.jsx)(InventarioSeccion, { titulo: "Conectividad", children: (0, U.jsxs)("div", { className: "space-y-3", children: [
-            check("Tiene módem", "conectividad_tiene_modem"),
-            registro.conectividad_tiene_modem && check("Tiene SIM", "conectividad_tiene_sim", true),
-            registro.conectividad_tiene_modem && (0, U.jsxs)("div", { className: "grid gap-3 border-l-2 border-[var(--color-border)] pl-4 sm:grid-cols-2", children: [
-              campo("Modelo del módem", "conectividad_modelo_modem_id", { tipo: "select", opciones: modelosActivos.map((item) => ({ value: item.id, label: `${item.nombre}${item.activo ? "" : " (inactivo)"}` })) }),
-              campo("Serie del módem", "conectividad_serie_modem"),
-            ] }),
-            registro.conectividad_tiene_sim && (0, U.jsxs)("div", { className: "grid gap-3 border-l-2 border-[var(--color-border)] pl-4 sm:grid-cols-2", children: [campoOperadora("Operadora", "conectividad_operadora"), campo("ICC (19-20 caracteres alfanuméricos)", "conectividad_icc")] }),
-          ] }) }),
-          aplicaPlus && (0, U.jsx)(InventarioSeccion, { titulo: "Bitácora Electrónica", children: (0, U.jsxs)("div", { className: "space-y-3", children: [
-            check("Tiene tablet", "tiene_tablet"),
-            registro.tiene_tablet && (0, U.jsxs)("div", { className: "grid gap-3 border-l-2 border-[var(--color-border)] pl-4 sm:grid-cols-2", children: [
-              campo("Número de serie", "tablet_numero_serie"),
-              check("Tiene SIM", "tablet_tiene_sim"),
-              registro.tablet_tiene_sim && (0, U.jsxs)(U.Fragment, { children: [campoOperadora("Operadora", "tablet_operadora"), campo("ICC (19-20 caracteres alfanuméricos)", "tablet_icc")] }),
-            ] }),
-          ] }) }),
-          aplicaPlus && (0, U.jsx)(InventarioSeccion, { titulo: "Cámara Inteligente", children: (0, U.jsxs)("div", { className: "space-y-3", children: [
-            check("Tiene cámara inteligente", "tiene_camara_inteligente"),
-            registro.tiene_camara_inteligente && (0, U.jsxs)("div", { className: "grid gap-3 border-l-2 border-[var(--color-border)] pl-4 sm:grid-cols-2", children: [
-              campo("Marca", "camara_inteligente_marca", { tipo: "select", opciones: ["Samsara", "Motive", "Otro"].map((value) => ({ value, label: value })) }),
-              registro.camara_inteligente_marca === "Otro" && campo("Especifica la marca", "camara_inteligente_marca_otro"),
-              campo("Modo", "camara_inteligente_modo", { tipo: "select", opciones: ["Escucha", "Telemetría"].map((value) => ({ value, label: value })) }),
-            ] }),
-          ] }) }),
-          (aplicaRegular || aplicaPlus) && (0, U.jsx)("button", {
-            type: "button",
-            disabled: !puedeEditar || guardando,
-            onClick: guardarInventario,
-            className: "rounded-lg bg-[var(--color-navy)] px-4 py-2.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50",
-            children: guardando ? "Guardando…" : "Guardar inventario",
-          }),
-          registro.id && puedeVerHistorial && (0, U.jsxs)(InventarioSeccion, { titulo: "Historial de cambios", children: historial.length
-            ? (0, U.jsx)("div", { className: "divide-y divide-[var(--color-border)]", children: historial.map((evento) => (0, U.jsxs)("article", {
-                className: "grid gap-1 py-3 text-sm sm:grid-cols-[1fr_auto]",
-                children: [
-                  (0, U.jsxs)("div", { children: [
-                    (0, U.jsx)("p", { className: "font-medium", children: evento.evento === "alta" ? "Alta de inventario" : evento.evento === "cambio_camaras" ? "Cambio de cámaras" : "Edición de inventario" }),
-                    (0, U.jsx)("p", { className: "text-xs text-[var(--color-text-muted)]", children: `${evento.usuario_nombre || evento.usuario_id || "Usuario desconocido"} · Base: ${evento.base}` }),
-                    (0, U.jsx)("p", { className: "mt-1 break-words text-xs text-[var(--color-text-muted)]", children: evento.evento === "cambio_camaras" ? JSON.stringify(evento.detalle) : evento.evento === "alta" ? "Registro inicial capturado" : Object.entries(evento.detalle ?? {}).map(([key, cambio]) => `${key}: ${JSON.stringify(cambio.de)} → ${JSON.stringify(cambio.a)}`).join(" · ") }),
-                  ] }),
-                  (0, U.jsx)("time", { className: "text-xs text-[var(--color-text-muted)]", dateTime: evento.created_at, children: new Date(evento.created_at).toLocaleString("es-MX") }),
-                ],
-              }, evento.id)) })
-            : (0, U.jsx)("p", { className: "py-3 text-sm text-[var(--color-text-muted)]", children: "Sin cambios registrados." }) }),
-        ] }),
-          ],
-        }),
-      ]}),
+        ]})
+      })(),
+      (0, U.jsx)(ModalIniciarMovimientoEquipo, {
+        abierto: Boolean(busMoverOrigen),
+        autobusOrigen: busMoverOrigen,
+        itemInventario: busMoverOrigen ? inventarioPorAutobus.get(busMoverOrigen.id) : null,
+        camarasBus: busMoverOrigen && inventarioPorAutobus.get(busMoverOrigen.id)
+          ? (camarasPorInventario.get(inventarioPorAutobus.get(busMoverOrigen.id).id) || [])
+          : [],
+        catalogoCctvPorId,
+        modelosModem,
+        autobusesDisponibles: esAlcanceGlobal ? autobuses : autobusesBase,
+        autobusesTodosDestino: autobuses,
+        catalogoBases: catalogoBasesMov,
+        almacenes: almacenesCat,
+        esJefaturaRol,
+        esAlcanceGlobal,
+        basesAutorizadas,
+        onCerrar: () => setBusMoverOrigen(null),
+        onGuardado: async (mov) => {
+          setBusMoverOrigen(null)
+          setAviso(`Movimiento ${mov?.folio || ""} registrado con estatus «${mov?.estatus || ""}».`)
+          setSubVistaInventario("movimientos")
+          await cargarTodoInventario(true)
+        },
+      }),
+      (0, U.jsx)(ModalDictaminarMovimiento, {
+        movimiento: modalDictamenMov?.mov || null,
+        items: modalDictamenMov?.items || [],
+        onCerrar: () => setModalDictamenMov(null),
+        onActualizado: async (mov) => {
+          setModalDictamenMov(null)
+          setAviso(`Folio ${mov?.folio || ""} actualizado a «${mov?.estatus || ""}».`)
+          await cargarTodoInventario(true)
+        },
+      }),
+      (0, U.jsx)(ModalEjecutarRetiroFisico, {
+        movimiento: modalRetiroMov?.mov || null,
+        items: modalRetiroMov?.items || [],
+        onCerrar: () => setModalRetiroMov(null),
+        onActualizado: async (mov) => {
+          setModalRetiroMov(null)
+          setAviso(`Desmontaje confirmado (${mov?.folio || ""}): Inventario actualizado automáticamente.`)
+          await cargarTodoInventario(true)
+        },
+      }),
+      (0, U.jsx)(ModalProcesarItemsCustodia, {
+        itemsSeleccionados: modalProcesarCustodia?.items || null,
+        autobusDestinoPreseleccionadoId: modalProcesarCustodia?.busDestinoId || null,
+        autobusesDisponibles: esAlcanceGlobal ? autobuses : autobusesBase,
+        catalogoBases: catalogoBasesMov,
+        basesAutorizadas,
+        esAlcanceGlobal,
+        onCerrar: () => setModalProcesarCustodia(null),
+        onProcesado: async () => {
+          setModalProcesarCustodia(null)
+          setAviso("Equipo procesado e Inventario actualizado correctamente.")
+          await cargarTodoInventario(true)
+        },
+      }),
+      (0, U.jsx)(ModalVisorFotoMovimiento, {
+        titulo: visorFotoMov?.titulo || "",
+        ruta: visorFotoMov?.ruta || null,
+        onCerrar: () => setVisorFotoMov(null),
+      }),
     ],
   })
 }

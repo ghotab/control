@@ -1,4 +1,54 @@
 const HER_STORAGE_BUCKET = "herramientas-evidencias"
+const HER_STORAGE_DRAFT_KEY = "tab_service_draft_herramientas_v1"
+const herramientasMemoria = {
+  solicitudFoto: null,
+  audBorradores: null,
+}
+
+function herramientasLeerBorradores() {
+  try {
+    if (typeof sessionStorage === "undefined") return {}
+    const raw = sessionStorage.getItem(HER_STORAGE_DRAFT_KEY)
+    return raw ? JSON.parse(raw) : {}
+  } catch {
+    return {}
+  }
+}
+
+function herramientasGuardarBorradorClave(clave, valor) {
+  try {
+    if (typeof sessionStorage === "undefined") return
+    const actual = herramientasLeerBorradores()
+    if (valor === undefined || valor === null) {
+      delete actual[clave]
+    } else {
+      actual[clave] = valor
+    }
+    sessionStorage.setItem(HER_STORAGE_DRAFT_KEY, JSON.stringify(actual))
+  } catch { }
+}
+
+function herramientasLimpiarBorradorSolicitar() {
+  herramientasLiberarFoto(herramientasMemoria.solicitudFoto)
+  herramientasMemoria.solicitudFoto = null
+  herramientasGuardarBorradorClave("solicitar", null)
+  herramientasGuardarBorradorClave("modalSolicitarAbierto", false)
+}
+
+function herramientasLimpiarBorradorFicha() {
+  herramientasGuardarBorradorClave("ficha", null)
+  herramientasGuardarBorradorClave("modalFichaInv", { abierto: false, item: null })
+}
+
+function herramientasLimpiarBorradorRevision() {
+  herramientasGuardarBorradorClave("revision", null)
+  herramientasGuardarBorradorClave("modalRevision", null)
+}
+
+function herramientasLimpiarBorradorDespacho() {
+  herramientasGuardarBorradorClave("despacho", null)
+  herramientasGuardarBorradorClave("modalDespacho", null)
+}
 
 const HER_CATEGORIAS = ["Eléctrica", "Manual", "Juego/Kit", "Seguridad"]
 const HER_TIPOS_CONTROL = [
@@ -1182,28 +1232,77 @@ function HerramientasModalSolicitar({
   const [error, setError] = S.useState("")
 
   const fotoRef = S.useRef(null)
+  const prevAbiertoSolRef = S.useRef(false)
+  const hidratadoSolRef = S.useRef(false)
   S.useEffect(() => { fotoRef.current = foto }, [foto])
 
   S.useEffect(() => {
+    const recienAbierto = abierto && !prevAbiertoSolRef.current
+    prevAbiertoSolRef.current = abierto
     if (!abierto) {
-      herramientasLiberarFoto(fotoRef.current)
+      hidratadoSolRef.current = false
       return undefined
     }
-    setBaseSolicitante(String(usuario?.Base || basesAutorizadas?.[0] || "TOCC").trim().toUpperCase())
-    setMotivo("No tiene / Dotación")
-    setHerramientaAfectadaId("")
-    setModoEspecial(false)
-    setBusquedaCat("")
-    setCatalogoId("")
-    setHerramientaSugerida("")
-    setCantidad(1)
-    setDescripcionMotivo("")
-    setFoto(null)
+    if (!recienAbierto) return undefined
+
+    const borrador = herramientasLeerBorradores().solicitar
+    if (borrador) {
+      setBaseSolicitante(borrador.baseSolicitante || baseDefault)
+      setMotivo(borrador.motivo || "No tiene / Dotación")
+      setHerramientaAfectadaId(borrador.herramientaAfectadaId || "")
+      setModoEspecial(Boolean(borrador.modoEspecial))
+      setBusquedaCat(borrador.busquedaCat || "")
+      setCatalogoId(borrador.catalogoId || "")
+      setHerramientaSugerida(borrador.herramientaSugerida || "")
+      setCantidad(borrador.cantidad || 1)
+      setDescripcionMotivo(borrador.descripcionMotivo || "")
+      setFoto(herramientasMemoria.solicitudFoto || null)
+    } else {
+      setBaseSolicitante(baseDefault)
+      setMotivo("No tiene / Dotación")
+      setHerramientaAfectadaId("")
+      setModoEspecial(false)
+      setBusquedaCat("")
+      setCatalogoId("")
+      setHerramientaSugerida("")
+      setCantidad(1)
+      setDescripcionMotivo("")
+      setFoto(null)
+    }
     setComprimiendo(false)
     setGuardando(false)
     setError("")
+    hidratadoSolRef.current = true
     return undefined
-  }, [abierto, usuario, basesAutorizadas])
+  }, [abierto, baseDefault])
+
+  S.useEffect(() => {
+    if (!abierto || !hidratadoSolRef.current) return
+    herramientasMemoria.solicitudFoto = foto
+    herramientasGuardarBorradorClave("solicitar", {
+      baseSolicitante,
+      motivo,
+      herramientaAfectadaId,
+      modoEspecial,
+      busquedaCat,
+      catalogoId,
+      herramientaSugerida,
+      cantidad,
+      descripcionMotivo,
+    })
+  }, [
+    abierto,
+    baseSolicitante,
+    motivo,
+    herramientaAfectadaId,
+    modoEspecial,
+    busquedaCat,
+    catalogoId,
+    herramientaSugerida,
+    cantidad,
+    descripcionMotivo,
+    foto,
+  ])
 
   const requiereAfectada = HER_MOTIVOS_CON_AFECTADA.includes(motivo)
   const requiereFoto = HER_MOTIVOS_FOTO_OBLIGATORIA.includes(motivo)
@@ -1590,18 +1689,35 @@ function HerramientasModalRevision({
   const [guardando, setGuardando] = S.useState(false)
   const [error, setError] = S.useState("")
 
+  const prevRevIdRef = S.useRef(null)
+  const hidratadoRevRef = S.useRef(false)
+  const revIdActual = solicitud?.id || null
+
   S.useEffect(() => {
-    if (!solicitud) return
-    setComentario("")
-    setResolucionAnterior(
-      solicitud.resolucion_anterior && solicitud.resolucion_anterior !== "No aplica"
-        ? solicitud.resolucion_anterior
-        : solicitud.motivo === "Daño / Falla"
-          ? "Baja por desgaste"
-          : solicitud.motivo === "Extravío"
-            ? "Paso a cobro"
-            : "No aplica"
-    )
+    const recienAbierto = Boolean(revIdActual) && prevRevIdRef.current !== revIdActual
+    prevRevIdRef.current = revIdActual
+    if (!revIdActual) {
+      hidratadoRevRef.current = false
+      return
+    }
+    if (!recienAbierto) return
+
+    const borrador = herramientasLeerBorradores().revision
+    if (borrador && borrador.solicitudId === revIdActual) {
+      setComentario(borrador.comentario ?? "")
+      setResolucionAnterior(borrador.resolucionAnterior || "No aplica")
+    } else {
+      setComentario("")
+      setResolucionAnterior(
+        solicitud.resolucion_anterior && solicitud.resolucion_anterior !== "No aplica"
+          ? solicitud.resolucion_anterior
+          : solicitud.motivo === "Daño / Falla"
+            ? "Baja por desgaste"
+            : solicitud.motivo === "Extravío"
+              ? "Paso a cobro"
+              : "No aplica"
+      )
+    }
     setUrlFoto(null)
     setError("")
     if (solicitud.foto_evidencia_url) {
@@ -1609,7 +1725,17 @@ function HerramientasModalRevision({
         .then((u) => setUrlFoto(u))
         .catch(() => { })
     }
-  }, [solicitud])
+    hidratadoRevRef.current = true
+  }, [revIdActual, solicitud])
+
+  S.useEffect(() => {
+    if (!revIdActual || !hidratadoRevRef.current) return
+    herramientasGuardarBorradorClave("revision", {
+      solicitudId: revIdActual,
+      comentario,
+      resolucionAnterior,
+    })
+  }, [revIdActual, comentario, resolucionAnterior])
 
   if (!solicitud) return null
 
@@ -1804,27 +1930,103 @@ function HerramientasModalDespachoJefe({
   const [guardando, setGuardando] = S.useState(false)
   const [error, setError] = S.useState("")
 
+  const prevDespIdRef = S.useRef(null)
+  const hidratadoDespRef = S.useRef(false)
+  const despIdActual = solicitud?.id || null
+
   S.useEffect(() => {
-    if (!solicitud) return
-    setCatalogoEntregadoId(solicitud.catalogo_entregado_id || solicitud.catalogo_id || "")
-    setMostrarAltaRapidaCat(Boolean(alcanceGlobal && !solicitud.catalogo_entregado_id && !solicitud.catalogo_id))
-    setNuevoCatNombre(solicitud.herramienta_sugerida || "")
-    setNuevoCatCategoria("Eléctrica")
-    setNuevoCatControl("SERIADO")
-    setNuevoCatPiezas("")
-    setMarcaAsignada(solicitud.marca_asignada || "")
-    setModeloAsignado(solicitud.modelo_asignado || "")
-    setSerieAsignada(solicitud.serie_asignada || "")
-    setSinSerieDespacho(false)
-    setResolucionAnterior(solicitud.resolucion_anterior || "No aplica")
-    setOrigenEnvio(solicitud.origen_envio || "TOCC")
-    setDestinoEnvio(solicitud.destino_envio || solicitud.base_solicitante || "")
-    setFolioCartaPorte(solicitud.folio_carta_porte || "")
-    setHoraSalida(herramientasInputLocalNow())
-    setHoraLlegadaEstimada("")
-    setComentarioJefe(solicitud.comentario_jefe || "")
+    const recienAbierto = Boolean(despIdActual) && prevDespIdRef.current !== despIdActual
+    prevDespIdRef.current = despIdActual
+    if (!despIdActual) {
+      hidratadoDespRef.current = false
+      return
+    }
+    if (!recienAbierto) return
+
+    const borrador = herramientasLeerBorradores().despacho
+    if (borrador && borrador.solicitudId === despIdActual) {
+      setCatalogoEntregadoId(borrador.catalogoEntregadoId ?? "")
+      setMostrarAltaRapidaCat(Boolean(borrador.mostrarAltaRapidaCat))
+      setNuevoCatNombre(borrador.nuevoCatNombre ?? "")
+      setNuevoCatCategoria(borrador.nuevoCatCategoria || "Eléctrica")
+      setNuevoCatControl(borrador.nuevoCatControl || "SERIADO")
+      setNuevoCatPiezas(borrador.nuevoCatPiezas ?? "")
+      setMarcaAsignada(borrador.marcaAsignada ?? "")
+      setModeloAsignado(borrador.modeloAsignado ?? "")
+      setSerieAsignada(borrador.serieAsignada ?? "")
+      setSinSerieDespacho(Boolean(borrador.sinSerieDespacho))
+      setResolucionAnterior(borrador.resolucionAnterior || "No aplica")
+      setOrigenEnvio(borrador.origenEnvio || "TOCC")
+      setDestinoEnvio(borrador.destinoEnvio || solicitud.base_solicitante || "")
+      setFolioCartaPorte(borrador.folioCartaPorte ?? "")
+      setHoraSalida(borrador.horaSalida || herramientasInputLocalNow())
+      setHoraLlegadaEstimada(borrador.horaLlegadaEstimada ?? "")
+      setComentarioJefe(borrador.comentarioJefe ?? "")
+    } else {
+      setCatalogoEntregadoId(solicitud.catalogo_entregado_id || solicitud.catalogo_id || "")
+      setMostrarAltaRapidaCat(Boolean(alcanceGlobal && !solicitud.catalogo_entregado_id && !solicitud.catalogo_id))
+      setNuevoCatNombre(solicitud.herramienta_sugerida || "")
+      setNuevoCatCategoria("Eléctrica")
+      setNuevoCatControl("SERIADO")
+      setNuevoCatPiezas("")
+      setMarcaAsignada(solicitud.marca_asignada || "")
+      setModeloAsignado(solicitud.modelo_asignado || "")
+      setSerieAsignada(solicitud.serie_asignada || "")
+      setSinSerieDespacho(false)
+      setResolucionAnterior(solicitud.resolucion_anterior || "No aplica")
+      setOrigenEnvio(solicitud.origen_envio || "TOCC")
+      setDestinoEnvio(solicitud.destino_envio || solicitud.base_solicitante || "")
+      setFolioCartaPorte(solicitud.folio_carta_porte || "")
+      setHoraSalida(herramientasInputLocalNow())
+      setHoraLlegadaEstimada("")
+      setComentarioJefe(solicitud.comentario_jefe || "")
+    }
     setError("")
-  }, [solicitud, alcanceGlobal])
+    hidratadoDespRef.current = true
+  }, [despIdActual, solicitud, alcanceGlobal])
+
+  S.useEffect(() => {
+    if (!despIdActual || !hidratadoDespRef.current) return
+    herramientasGuardarBorradorClave("despacho", {
+      solicitudId: despIdActual,
+      catalogoEntregadoId,
+      mostrarAltaRapidaCat,
+      nuevoCatNombre,
+      nuevoCatCategoria,
+      nuevoCatControl,
+      nuevoCatPiezas,
+      marcaAsignada,
+      modeloAsignado,
+      serieAsignada,
+      sinSerieDespacho,
+      resolucionAnterior,
+      origenEnvio,
+      destinoEnvio,
+      folioCartaPorte,
+      horaSalida,
+      horaLlegadaEstimada,
+      comentarioJefe,
+    })
+  }, [
+    despIdActual,
+    catalogoEntregadoId,
+    mostrarAltaRapidaCat,
+    nuevoCatNombre,
+    nuevoCatCategoria,
+    nuevoCatControl,
+    nuevoCatPiezas,
+    marcaAsignada,
+    modeloAsignado,
+    serieAsignada,
+    sinSerieDespacho,
+    resolucionAnterior,
+    origenEnvio,
+    destinoEnvio,
+    folioCartaPorte,
+    horaSalida,
+    horaLlegadaEstimada,
+    comentarioJefe,
+  ])
 
   if (!solicitud) return null
 
@@ -2554,27 +2756,103 @@ function HerramientasModalFichaInventario({
   const [guardando, setGuardando] = S.useState(false)
   const [error, setError] = S.useState("")
 
+  const prevAbiertoFichaRef = S.useRef(false)
+  const prevClaveFichaRef = S.useRef("")
+  const hidratadoFichaRef = S.useRef(false)
+  const claveFichaActual = itemEditar?.id || "__NUEVO__"
+
   S.useEffect(() => {
-    if (!abierto) return
-    setModoTab("activo")
-    setBaseOperativa(itemEditar?.base_operativa || basesAutorizadas?.[0] || "TOCC")
-    setCatalogoId(itemEditar?.catalogo_id || "")
-    setResponsableId(itemEditar?.responsable_id || "")
-    setMarca(itemEditar?.marca || "")
-    setModelo(itemEditar?.modelo || "")
-    setNumeroSerie(herramientasLimpiarSerie(itemEditar?.numero_serie) || "")
-    setSinSerie(Boolean(itemEditar && !herramientasLimpiarSerie(itemEditar?.numero_serie)))
-    setCantidad(itemEditar?.cantidad || 1)
-    setEstatus(itemEditar?.estatus || "Activo")
-    setEstadoKit(itemEditar?.estado_kit || "Completo")
-    setDetalleFaltantes(itemEditar?.detalle_faltantes || "")
-    setCatNombre("")
-    setCatCategoria("Eléctrica")
-    setCatControl("SERIADO")
-    setCatPiezas("")
+    const recienAbierto = abierto && (!prevAbiertoFichaRef.current || prevClaveFichaRef.current !== claveFichaActual)
+    prevAbiertoFichaRef.current = abierto
+    prevClaveFichaRef.current = claveFichaActual
+    if (!abierto) {
+      hidratadoFichaRef.current = false
+      return
+    }
+    if (!recienAbierto) return
+
+    const borrador = herramientasLeerBorradores().ficha
+    if (borrador && borrador.claveFicha === claveFichaActual) {
+      setModoTab(borrador.modoTab || "activo")
+      setBaseOperativa(borrador.baseOperativa || baseInicial)
+      setCatalogoId(borrador.catalogoId ?? "")
+      setResponsableId(borrador.responsableId ?? "")
+      setMarca(borrador.marca ?? "")
+      setModelo(borrador.modelo ?? "")
+      setNumeroSerie(borrador.numeroSerie ?? "")
+      setSinSerie(Boolean(borrador.sinSerie))
+      setCantidad(borrador.cantidad || 1)
+      setEstatus(borrador.estatus || "Activo")
+      setEstadoKit(borrador.estadoKit || "Completo")
+      setDetalleFaltantes(borrador.detalleFaltantes ?? "")
+      setCatNombre(borrador.catNombre ?? "")
+      setCatCategoria(borrador.catCategoria || "Eléctrica")
+      setCatControl(borrador.catControl || "SERIADO")
+      setCatPiezas(borrador.catPiezas ?? "")
+    } else {
+      setModoTab("activo")
+      setBaseOperativa(baseInicial)
+      setCatalogoId(itemEditar?.catalogo_id || "")
+      setResponsableId(itemEditar?.responsable_id || "")
+      setMarca(itemEditar?.marca || "")
+      setModelo(itemEditar?.modelo || "")
+      setNumeroSerie(herramientasLimpiarSerie(itemEditar?.numero_serie) || "")
+      setSinSerie(Boolean(itemEditar && !herramientasLimpiarSerie(itemEditar?.numero_serie)))
+      setCantidad(itemEditar?.cantidad || 1)
+      setEstatus(itemEditar?.estatus || "Activo")
+      setEstadoKit(itemEditar?.estado_kit || "Completo")
+      setDetalleFaltantes(itemEditar?.detalle_faltantes || "")
+      setCatNombre("")
+      setCatCategoria("Eléctrica")
+      setCatControl("SERIADO")
+      setCatPiezas("")
+    }
     setGuardando(false)
     setError("")
-  }, [abierto, itemEditar, basesAutorizadas])
+    hidratadoFichaRef.current = true
+  }, [abierto, claveFichaActual, itemEditar, baseInicial])
+
+  S.useEffect(() => {
+    if (!abierto || !hidratadoFichaRef.current) return
+    herramientasGuardarBorradorClave("ficha", {
+      claveFicha: claveFichaActual,
+      modoTab,
+      baseOperativa,
+      catalogoId,
+      responsableId,
+      marca,
+      modelo,
+      numeroSerie,
+      sinSerie,
+      cantidad,
+      estatus,
+      estadoKit,
+      detalleFaltantes,
+      catNombre,
+      catCategoria,
+      catControl,
+      catPiezas,
+    })
+  }, [
+    abierto,
+    claveFichaActual,
+    modoTab,
+    baseOperativa,
+    catalogoId,
+    responsableId,
+    marca,
+    modelo,
+    numeroSerie,
+    sinSerie,
+    cantidad,
+    estatus,
+    estadoKit,
+    detalleFaltantes,
+    catNombre,
+    catCategoria,
+    catControl,
+    catPiezas,
+  ])
 
   if (!abierto) return null
 
@@ -2986,16 +3264,17 @@ function HerramientasModulo() {
   const puedeAdministrarBase = esJefatura || esCoordinador
   const modoDemoSinSesion = typeof localStorage !== "undefined" && localStorage.getItem("modo_demo_jefe") === "true"
 
-  const basesAutorizadas = S.useMemo(() => {
-    const lista = Array.isArray(usuario?.Bases) && usuario.Bases.length > 0
-      ? usuario.Bases
-      : usuario?.Base
-        ? [usuario.Base]
-        : []
-    return Array.from(new Set(lista.map((b) => String(b ?? "").trim().toUpperCase()).filter(Boolean)))
-  }, [usuario])
+  const basesAutorizadasKey = Array.isArray(usuario?.Bases) && usuario.Bases.length > 0
+    ? Array.from(new Set(usuario.Bases.map((b) => String(b ?? "").trim().toUpperCase()).filter(Boolean))).join("|")
+    : String(usuario?.Base ?? "").trim().toUpperCase()
 
-  const [subVista, setSubVista] = S.useState("inventario")
+  const basesAutorizadas = S.useMemo(
+    () => (basesAutorizadasKey ? basesAutorizadasKey.split("|") : []),
+    [basesAutorizadasKey]
+  )
+
+  const estadoGuardadoHer = S.useMemo(() => herramientasLeerBorradores(), [])
+  const [subVista, setSubVista] = S.useState(estadoGuardadoHer.subVista || "inventario")
   const [catalogo, setCatalogo] = S.useState([])
   const [inventario, setInventario] = S.useState([])
   const [solicitudes, setSolicitudes] = S.useState([])
@@ -3020,20 +3299,68 @@ function HerramientasModulo() {
   const [solFiltroEstatus, setSolFiltroEstatus] = S.useState("")
   const [solFiltroTexto, setSolFiltroTexto] = S.useState("")
 
-  // Estado Sub-vista 3: Auditoría / Inventario Anual
-  const [audPeriodo, setAudPeriodo] = S.useState(herramientasPeriodoDefault())
-  const [audBaseSeleccionada, setAudBaseSeleccionada] = S.useState("")
-  const [audBorradores, setAudBorradores] = S.useState({})
+  // Estado Sub-vista 3: Auditoría / Inventario Anual (persistido al cambiar de pestaña)
+  const [audPeriodo, setAudPeriodo] = S.useState(estadoGuardadoHer.audPeriodo || herramientasPeriodoDefault())
+  const [audBaseSeleccionada, setAudBaseSeleccionada] = S.useState(estadoGuardadoHer.audBaseSeleccionada || "")
+  const [audBorradores, setAudBorradores] = S.useState(
+    () => herramientasMemoria.audBorradores || estadoGuardadoHer.audBorradores || {}
+  )
   const [audGuardandoId, setAudGuardandoId] = S.useState(null)
   const [audGuardandoLote, setAudGuardandoLote] = S.useState(false)
 
-  // Modales activos
-  const [modalSolicitarAbierto, setModalSolicitarAbierto] = S.useState(false)
-  const [modalFichaInv, setModalFichaInv] = S.useState({ abierto: false, item: null })
-  const [modalRevision, setModalRevision] = S.useState(null) // { solicitud, modo }
-  const [modalDespacho, setModalDespacho] = S.useState(null) // solicitud
+  // Modales activos (se restauran si el usuario cambió de pestaña sin cerrar)
+  const [modalSolicitarAbierto, setModalSolicitarAbierto] = S.useState(Boolean(estadoGuardadoHer.modalSolicitarAbierto))
+  const [modalFichaInv, setModalFichaInv] = S.useState(
+    estadoGuardadoHer.modalFichaInv?.abierto
+      ? estadoGuardadoHer.modalFichaInv
+      : { abierto: false, item: null }
+  )
+  const [modalRevision, setModalRevision] = S.useState(estadoGuardadoHer.modalRevision || null) // { solicitud, modo }
+  const [modalDespacho, setModalDespacho] = S.useState(estadoGuardadoHer.modalDespacho || null) // solicitud
   const [modalRecepcionFirma, setModalRecepcionFirma] = S.useState(null) // { tipo, solicitud | item }
   const [visorDocumento, setVisorDocumento] = S.useState(null)
+
+  S.useEffect(() => {
+    herramientasGuardarBorradorClave("subVista", subVista)
+  }, [subVista])
+
+  S.useEffect(() => {
+    herramientasGuardarBorradorClave("audPeriodo", audPeriodo)
+  }, [audPeriodo])
+
+  S.useEffect(() => {
+    herramientasGuardarBorradorClave("audBaseSeleccionada", audBaseSeleccionada)
+  }, [audBaseSeleccionada])
+
+  S.useEffect(() => {
+    herramientasMemoria.audBorradores = audBorradores
+    const serializable = {}
+    for (const [k, v] of Object.entries(audBorradores || {})) {
+      if (v && typeof v === "object") {
+        serializable[k] = {
+          estatus_encontrado: v.estatus_encontrado,
+          observaciones: v.observaciones,
+        }
+      }
+    }
+    herramientasGuardarBorradorClave("audBorradores", serializable)
+  }, [audBorradores])
+
+  S.useEffect(() => {
+    herramientasGuardarBorradorClave("modalSolicitarAbierto", modalSolicitarAbierto)
+  }, [modalSolicitarAbierto])
+
+  S.useEffect(() => {
+    herramientasGuardarBorradorClave("modalFichaInv", modalFichaInv)
+  }, [modalFichaInv])
+
+  S.useEffect(() => {
+    herramientasGuardarBorradorClave("modalRevision", modalRevision)
+  }, [modalRevision])
+
+  S.useEffect(() => {
+    herramientasGuardarBorradorClave("modalDespacho", modalDespacho)
+  }, [modalDespacho])
 
   S.useEffect(() => {
     herramientasInyectarEstilos()
@@ -4459,8 +4786,12 @@ function HerramientasModulo() {
       // ======================================================================
       (0, U.jsx)(HerramientasModalSolicitar, {
         abierto: modalSolicitarAbierto,
-        onCerrar: () => setModalSolicitarAbierto(false),
+        onCerrar: () => {
+          herramientasLimpiarBorradorSolicitar()
+          setModalSolicitarAbierto(false)
+        },
         onCreada: (sol) => {
+          herramientasLimpiarBorradorSolicitar()
           setModalSolicitarAbierto(false)
           setSubVista("solicitudes")
           setAvisoExito(`Solicitud ${sol.folio} registrada con estatus «${sol.estatus_flujo}».`)
@@ -4489,11 +4820,15 @@ function HerramientasModulo() {
           setAvisoExito(`Concepto «${nuevoCat.nombre}» agregado al catálogo maestro.`)
         },
         onGuardado: () => {
+          herramientasLimpiarBorradorFicha()
           setModalFichaInv({ abierto: false, item: null })
           setAvisoExito("Inventario de herramienta actualizado correctamente.")
           cargarTodo()
         },
-        onCerrar: () => setModalFichaInv({ abierto: false, item: null }),
+        onCerrar: () => {
+          herramientasLimpiarBorradorFicha()
+          setModalFichaInv({ abierto: false, item: null })
+        },
       }),
 
       (0, U.jsx)(HerramientasModalRevision, {
@@ -4502,8 +4837,12 @@ function HerramientasModulo() {
         catalogoMap,
         usuariosMap,
         inventarioMap,
-        onCerrar: () => setModalRevision(null),
+        onCerrar: () => {
+          herramientasLimpiarBorradorRevision()
+          setModalRevision(null)
+        },
         onActualizada: (sol) => {
+          herramientasLimpiarBorradorRevision()
           setModalRevision(null)
           setAvisoExito(`Solicitud ${sol.folio} actualizada a «${sol.estatus_flujo}».`)
           cargarTodo()
@@ -4518,8 +4857,12 @@ function HerramientasModulo() {
         onCatalogoCreado: (nuevoCat) => {
           setCatalogo((prev) => [...prev, nuevoCat])
         },
-        onCerrar: () => setModalDespacho(null),
+        onCerrar: () => {
+          herramientasLimpiarBorradorDespacho()
+          setModalDespacho(null)
+        },
         onDespachada: (sol) => {
+          herramientasLimpiarBorradorDespacho()
           setModalDespacho(null)
           setAvisoExito(`Envío despachado (${sol.folio}): estatus cambiado a «En ruta al solicitante» con carta porte ${sol.folio_carta_porte}.`)
           cargarTodo()

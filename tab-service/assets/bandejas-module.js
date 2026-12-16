@@ -23,6 +23,49 @@ const BANDEJAS_TIPOS_BANDEJA = [
   { value: "Módulo M.2 Extraíble (M1N 2.0)", label: "Módulo M.2 Extraíble (M1N 2.0) — Compartimento frontal con llave" },
   { value: "Ranura Directa (Sin Caddy)", label: "Ranura Directa (Sin Caddy) — Inserción directa SD / MicroSD" },
 ]
+const BANDEJAS_STORAGE_DRAFT_KEY = "tab_service_draft_bandejas_v1"
+const bandejasFotosMemoria = {
+  cambioAntes: null,
+  cambioDespues: null,
+}
+
+function bandejasLeerBorradores() {
+  try {
+    if (typeof sessionStorage === "undefined") return {}
+    const raw = sessionStorage.getItem(BANDEJAS_STORAGE_DRAFT_KEY)
+    return raw ? JSON.parse(raw) : {}
+  } catch {
+    return {}
+  }
+}
+
+function bandejasGuardarBorradorClave(clave, valor) {
+  try {
+    if (typeof sessionStorage === "undefined") return
+    const actual = bandejasLeerBorradores()
+    if (valor === undefined || valor === null) {
+      delete actual[clave]
+    } else {
+      actual[clave] = valor
+    }
+    sessionStorage.setItem(BANDEJAS_STORAGE_DRAFT_KEY, JSON.stringify(actual))
+  } catch { }
+}
+
+function bandejasLimpiarBorradorCambio() {
+  bandejasLiberarFoto(bandejasFotosMemoria.cambioAntes)
+  bandejasLiberarFoto(bandejasFotosMemoria.cambioDespues)
+  bandejasFotosMemoria.cambioAntes = null
+  bandejasFotosMemoria.cambioDespues = null
+  bandejasGuardarBorradorClave("cambio", null)
+  bandejasGuardarBorradorClave("modalCambioAbierto", false)
+}
+
+function bandejasLimpiarBorradorDisco() {
+  bandejasGuardarBorradorClave("disco", null)
+  bandejasGuardarBorradorClave("modalDiscoEstado", { abierto: false, disco: null })
+}
+
 const BANDEJAS_MOTIVOS_SUGERIDOS = [
   "Cambio previo en otra base sin registro en sistema",
   "Retiro previo por área de monitoreo / análisis de video",
@@ -1670,11 +1713,18 @@ function BandejasModalRegistrarCambio({
   modoDemoSinSesion,
 }) {
   const baseInicial = S.useMemo(() => {
+    const clavesCatalogo = new Set((opcionesBases || []).map((b) => b.clave))
     const directa = String(usuario?.Base ?? "").trim().toUpperCase()
-    if (directa) return directa
-    if (Array.isArray(basesAutorizadas) && basesAutorizadas.length > 0) return basesAutorizadas[0]
+    if (directa && (clavesCatalogo.size === 0 || clavesCatalogo.has(directa))) return directa
+    if (Array.isArray(basesAutorizadas) && basesAutorizadas.length > 0) {
+      const primeraValida = basesAutorizadas.find((b) => clavesCatalogo.size === 0 || clavesCatalogo.has(b))
+      if (primeraValida) return primeraValida
+    }
+    if (esJefatura && Array.isArray(opcionesBases) && opcionesBases.length > 0) {
+      return opcionesBases[0].clave
+    }
     return ""
-  }, [usuario, basesAutorizadas])
+  }, [usuario, basesAutorizadas, opcionesBases, esJefatura])
 
   const [baseEjecucion, setBaseEjecucion] = S.useState(baseInicial)
   const [busquedaBus, setBusquedaBus] = S.useState("")
@@ -1709,12 +1759,16 @@ function BandejasModalRegistrarCambio({
 
   const fotoAntesRef = S.useRef(null)
   const fotoDespuesRef = S.useRef(null)
+  const prevAbiertoRef = S.useRef(false)
+  const hidratadoRef = S.useRef(false)
   fotoAntesRef.current = fotoAntes
   fotoDespuesRef.current = fotoDespues
 
   function limpiarProgresoIntervencion() {
     bandejasLiberarFoto(fotoAntesRef.current)
     bandejasLiberarFoto(fotoDespuesRef.current)
+    bandejasFotosMemoria.cambioAntes = null
+    bandejasFotosMemoria.cambioDespues = null
     setFotoAntes(null)
     setComprimiendoAntes(false)
     setSinBandejaPrevia(false)
@@ -1732,24 +1786,96 @@ function BandejasModalRegistrarCambio({
   }
 
   S.useEffect(() => {
+    const recienAbierto = abierto && !prevAbiertoRef.current
+    prevAbiertoRef.current = abierto
     if (!abierto) {
-      bandejasLiberarFoto(fotoAntesRef.current)
-      bandejasLiberarFoto(fotoDespuesRef.current)
+      hidratadoRef.current = false
       return undefined
     }
-    setBaseEjecucion(baseInicial)
-    setBusquedaBus("")
-    setBusAbierto(false)
-    setBusSeleccionado(null)
-    setEstadoBus(null)
-    setConsultandoBus(false)
-    limpiarProgresoIntervencion()
-    setEscanerObjetivo(null)
-    setGuardando(false)
-    setEtapaGuardado("")
-    setErrorModal("")
+    if (!recienAbierto) return undefined
+
+    const borrador = bandejasLeerBorradores().cambio
+    if (borrador) {
+      setBaseEjecucion(borrador.baseEjecucion || baseInicial)
+      setBusquedaBus(borrador.busquedaBus || "")
+      setBusAbierto(false)
+      setBusSeleccionado(borrador.busSeleccionado || null)
+      setEstadoBus(borrador.estadoBus || null)
+      setConsultandoBus(false)
+      setFotoAntes(bandejasFotosMemoria.cambioAntes || null)
+      setComprimiendoAntes(false)
+      setSinBandejaPrevia(Boolean(borrador.sinBandejaPrevia))
+      setDiscoBajadoQr(borrador.discoBajadoQr || "")
+      setInfoDiscoBajado(borrador.infoDiscoBajado || null)
+      setManualBajadoActivo(Boolean(borrador.manualBajadoActivo))
+      setDiscoSubidoQr(borrador.discoSubidoQr || "")
+      setInfoDiscoSubido(borrador.infoDiscoSubido || null)
+      setManualSubidoActivo(Boolean(borrador.manualSubidoActivo))
+      setMotivoDiscrepancia(borrador.motivoDiscrepancia || "")
+      setDvrGrabando(borrador.dvrGrabando ?? null)
+      setDiscoFormateado(borrador.discoFormateado ?? null)
+      setFotoDespues(bandejasFotosMemoria.cambioDespues || null)
+      setComprimiendoDespues(false)
+      setEscanerObjetivo(null)
+      setGuardando(false)
+      setEtapaGuardado("")
+      setErrorModal("")
+    } else {
+      setBaseEjecucion(baseInicial)
+      setBusquedaBus("")
+      setBusAbierto(false)
+      setBusSeleccionado(null)
+      setEstadoBus(null)
+      setConsultandoBus(false)
+      limpiarProgresoIntervencion()
+      setEscanerObjetivo(null)
+      setGuardando(false)
+      setEtapaGuardado("")
+      setErrorModal("")
+    }
+    hidratadoRef.current = true
     return undefined
   }, [abierto, baseInicial])
+
+  S.useEffect(() => {
+    if (!abierto || !hidratadoRef.current) return
+    bandejasFotosMemoria.cambioAntes = fotoAntes
+    bandejasFotosMemoria.cambioDespues = fotoDespues
+    bandejasGuardarBorradorClave("cambio", {
+      baseEjecucion,
+      busquedaBus,
+      busSeleccionado,
+      estadoBus,
+      sinBandejaPrevia,
+      discoBajadoQr,
+      infoDiscoBajado,
+      manualBajadoActivo,
+      discoSubidoQr,
+      infoDiscoSubido,
+      manualSubidoActivo,
+      motivoDiscrepancia,
+      dvrGrabando,
+      discoFormateado,
+    })
+  }, [
+    abierto,
+    baseEjecucion,
+    busquedaBus,
+    busSeleccionado,
+    estadoBus,
+    fotoAntes,
+    fotoDespues,
+    sinBandejaPrevia,
+    discoBajadoQr,
+    infoDiscoBajado,
+    manualBajadoActivo,
+    discoSubidoQr,
+    infoDiscoSubido,
+    manualSubidoActivo,
+    motivoDiscrepancia,
+    dvrGrabando,
+    discoFormateado,
+  ])
 
   const autobusesFiltrados = S.useMemo(() => {
     const q = bandejasNormalizarTexto(busquedaBus)
@@ -1926,12 +2052,28 @@ function BandejasModalRegistrarCambio({
   const subidoDanadoError = infoDiscoSubido?.existe && infoDiscoSubido?.estatus_actual === "Dañado/Baja"
   const motivoValido = evaluacionCustodia.ok !== false || motivoDiscrepancia.trim().length >= 5
 
-  // Reglas de desbloqueo secuencial
+  // Configuración dinámica por base registrada en Supabase (fotos y escaneo QR)
+  const configBaseActiva = S.useMemo(() => {
+    const clave = String(baseEjecucion || "").trim().toUpperCase()
+    const encontrada = (opcionesBases || []).find((b) => b.clave === clave)
+    return {
+      requiereFotos: encontrada ? encontrada.bandejas_requiere_fotos !== false : true,
+      requiereQr: encontrada ? encontrada.bandejas_requiere_qr !== false : true,
+    }
+  }, [baseEjecucion, opcionesBases])
+
+  const requiereFotos = configBaseActiva.requiereFotos
+  const requiereQr = configBaseActiva.requiereQr
+  const pasoBajaNum = requiereFotos ? 3 : 2
+  const pasoSubeNum = requiereFotos ? 4 : 3
+  const pasoVerifNum = requiereFotos ? 5 : 4
+
+  // Reglas de desbloqueo secuencial respetando configuración de la base
   const tieneFotoAntes = Boolean(fotoAntes?.blob)
   const tieneFotoDespues = Boolean(fotoDespues?.blob)
+  const desbloqueoPasosOperativos = Boolean(busSeleccionado && (!requiereFotos || tieneFotoAntes))
   const pasosOperativosListos = Boolean(
-    busSeleccionado &&
-    tieneFotoAntes &&
+    desbloqueoPasosOperativos &&
     (sinBandejaPrevia || parsedBajado?.valido) &&
     parsedSubido?.valido &&
     !mismoDiscoError &&
@@ -1945,7 +2087,7 @@ function BandejasModalRegistrarCambio({
   const formularioCompleto = Boolean(
     pasosOperativosListos &&
     baseEjecucion &&
-    tieneFotoDespues &&
+    (!requiereFotos || tieneFotoDespues) &&
     !comprimiendoAntes &&
     !comprimiendoDespues
   )
@@ -1985,11 +2127,15 @@ function BandejasModalRegistrarCambio({
     setGuardando(true)
     setErrorModal("")
     try {
-      setEtapaGuardado("Subiendo Foto ANTES (1/2)…")
-      const rutaAntes = await subirFotoSiPendiente(fotoAntes, setFotoAntes, "antes")
+      let rutaAntes = null
+      let rutaDespues = null
+      if (requiereFotos) {
+        setEtapaGuardado("Subiendo Foto ANTES (1/2)…")
+        rutaAntes = await subirFotoSiPendiente(fotoAntes, setFotoAntes, "antes")
 
-      setEtapaGuardado("Subiendo Foto DESPUÉS (2/2)…")
-      const rutaDespues = await subirFotoSiPendiente(fotoDespues, setFotoDespues, "despues")
+        setEtapaGuardado("Subiendo Foto DESPUÉS (2/2)…")
+        rutaDespues = await subirFotoSiPendiente(fotoDespues, setFotoDespues, "despues")
+      }
 
       setEtapaGuardado("Registrando cambio en bitácora…")
       const { data, error } = await H.rpc("fn_registrar_cambio_bandeja_v2", {
@@ -2031,7 +2177,16 @@ function BandejasModalRegistrarCambio({
               (0, U.jsxs)("div", {
                 children: [
                   (0, U.jsx)("h3", { id: "bdj-titulo-registrar", style: { fontFamily: "var(--font-display)", fontSize: "1.125rem", fontWeight: 700, margin: 0 }, children: "Registrar Cambio de Bandeja" }),
-                  (0, U.jsxs)("p", { style: { fontSize: "0.78rem", color: "rgba(255,255,255,0.72)", marginTop: "0.25rem" }, children: ["Técnico: ", usuario?.Empleado || usuario?.Nombre || "Colaborador", " · Base activa: ", baseEjecucion || "Sin asignar"] }),
+                  (0, U.jsxs)("p", {
+                    style: { fontSize: "0.78rem", color: "rgba(255,255,255,0.72)", marginTop: "0.25rem" },
+                    children: [
+                      "Técnico: ",
+                      usuario?.Empleado || usuario?.Nombre || "Colaborador",
+                      " · Base activa: ",
+                      baseEjecucion || "Sin asignar",
+                      baseEjecucion ? ` · Fotos: ${requiereFotos ? "Obligatorias" : "Omitidas"} · QR: ${requiereQr ? "Escaneo" : "Captura directa"}` : "",
+                    ],
+                  }),
                 ],
               }),
               (0, U.jsx)("button", {
@@ -2179,12 +2334,12 @@ function BandejasModalRegistrarCambio({
                 ],
               }),
 
-              // PASO 2: FOTO ANTES (Cómo encuentro el DVR) - Habilitado tras elegir autobús
-              (0, U.jsx)(BandejasBloqueCapturaFoto, {
+              // PASO 2: FOTO ANTES (Solo si la base tiene habilitado el paso de fotos)
+              requiereFotos && (0, U.jsx)(BandejasBloqueCapturaFoto, {
                 numeroPaso: 2,
-                titulo: "Foto de cómo encuentro el DVR)",
+                titulo: "Foto ANTES (¿Cómo encuentro el DVR?)",
                 descripcion: "Toma una fotografía clara del frente del DVR y sus LEDs antes de intervenir la unidad.",
-                etiquetaBoton: "Tomar foto del DVR",
+                etiquetaBoton: "Tomar Foto ANTES del DVR",
                 foto: fotoAntes,
                 comprimiendo: comprimiendoAntes,
                 bloqueado: !busSeleccionado,
@@ -2192,27 +2347,27 @@ function BandejasModalRegistrarCambio({
                 onArchivoSeleccionado: (file) => procesarCapturaFoto(file, "antes"),
               }),
 
-              // BLOQUEO PROGRESIVO: Mientras no exista Foto ANTES, mantener ocultos los pasos siguientes
-              !tieneFotoAntes && busSeleccionado && (0, U.jsx)("div", {
+              // BLOQUEO PROGRESIVO: Mientras la base exija Foto ANTES y no exista, ocultar pasos siguientes
+              requiereFotos && !tieneFotoAntes && busSeleccionado && (0, U.jsx)("div", {
                 className: "bdj-step-card is-locked",
                 children: (0, U.jsx)("p", {
                   className: "bdj-hint",
                   style: { fontWeight: 600, color: "#475569" },
-                  children: "Captura la Foto del estado inicial del DVR para desbloquear el escaneo de bandejas y la verificación.",
+                  children: "Captura la Foto ANTES del estado inicial del DVR para desbloquear el registro de bandejas y la verificación.",
                 }),
               }),
 
-              // PASOS 3, 4, 5 y 6 (Visibles únicamente cuando ya se capturó Foto ANTES)
-              tieneFotoAntes && (0, U.jsxs)(U.Fragment, {
+              // PASOS OPERATIVOS (Visibles cuando ya hay autobús y, si aplica a la base, Foto ANTES)
+              desbloqueoPasosOperativos && (0, U.jsxs)(U.Fragment, {
                 children: [
-                  // PASO 3: Bandeja que BAJA
+                  // PASO: Bandeja que BAJA
                   (0, U.jsxs)("section", {
                     className: "bdj-step-card",
                     children: [
                       (0, U.jsxs)("div", {
                         className: "bdj-step-header",
                         children: [
-                          (0, U.jsx)("h4", { className: "bdj-step-title", children: "3. Bandeja que retiras del autobús" }),
+                          (0, U.jsx)("h4", { className: "bdj-step-title", children: `${pasoBajaNum}. Bandeja que retiras del autobús` }),
                           (0, U.jsxs)("label", {
                             style: { display: "inline-flex", alignItems: "center", gap: "0.45rem", fontSize: "0.8rem", color: "var(--color-text-muted)", cursor: "pointer" },
                             children: [
@@ -2242,14 +2397,14 @@ function BandejasModalRegistrarCambio({
                             children: [
                               (0, U.jsx)("input", {
                                 type: "text",
-                                readOnly: !manualBajadoActivo,
+                                readOnly: requiereQr && !manualBajadoActivo,
                                 value: discoBajadoQr,
-                                onChange: (e) => manualBajadoActivo && aplicarQrBajado(e.target.value),
-                                placeholder: manualBajadoActivo ? "Ej. OFOC-55115-D1" : "Usa el botón Escanear QR…",
+                                onChange: (e) => (!requiereQr || manualBajadoActivo) && aplicarQrBajado(e.target.value),
+                                placeholder: !requiereQr || manualBajadoActivo ? "Ej. OFOC-55115-D1" : "Usa el botón Escanear QR…",
                                 style: { flex: "1 1 200px", fontSize: "1rem", fontWeight: 600 },
                                 className: "bdj-input tabular",
                               }),
-                              (0, U.jsxs)("button", {
+                              requiereQr && (0, U.jsxs)("button", {
                                 type: "button",
                                 onClick: () => setEscanerObjetivo("bajado"),
                                 className: "bdj-scan-btn",
@@ -2271,12 +2426,19 @@ function BandejasModalRegistrarCambio({
                                   children: "Limpiar lectura",
                                 })
                                 : (0, U.jsx)("span", {}),
-                              (0, U.jsx)("button", {
-                                type: "button",
-                                onClick: () => setManualBajadoActivo((v) => !v),
-                                className: "bdj-link-btn bdj-link-muted",
-                                children: manualBajadoActivo ? "Bloquear entrada manual" : "¿Escáner no disponible? Captura manual",
-                              }),
+                              requiereQr
+                                ? (0, U.jsx)("button", {
+                                  type: "button",
+                                  onClick: () => setManualBajadoActivo((v) => !v),
+                                  className: "bdj-link-btn bdj-link-muted",
+                                  children: manualBajadoActivo ? "Bloquear entrada manual" : "¿Escáner no disponible? Captura manual",
+                                })
+                                : (0, U.jsx)("button", {
+                                  type: "button",
+                                  onClick: () => setEscanerObjetivo("bajado"),
+                                  className: "bdj-link-btn bdj-link-muted",
+                                  children: "Usar escáner QR (opcional)",
+                                }),
                             ],
                           }),
                         ],
@@ -2327,24 +2489,24 @@ function BandejasModalRegistrarCambio({
                     ],
                   }),
 
-                  // PASO 4: Bandeja que SUBE
+                  // PASO: Bandeja que SUBE
                   (0, U.jsxs)("section", {
                     className: "bdj-step-card",
                     children: [
-                      (0, U.jsx)("h4", { className: "bdj-step-title", children: "4. Bandeja que instalas en el autobús" }),
+                      (0, U.jsx)("h4", { className: "bdj-step-title", children: `${pasoSubeNum}. Bandeja que instalas en el autobús` }),
                       (0, U.jsxs)("div", {
                         className: "bdj-scan-row",
                         children: [
                           (0, U.jsx)("input", {
                             type: "text",
-                            readOnly: !manualSubidoActivo,
+                            readOnly: requiereQr && !manualSubidoActivo,
                             value: discoSubidoQr,
-                            onChange: (e) => manualSubidoActivo && aplicarQrSubido(e.target.value),
-                            placeholder: manualSubidoActivo ? "Ej. SATU-COMOD-D3" : "Usa el botón Escanear QR…",
+                            onChange: (e) => (!requiereQr || manualSubidoActivo) && aplicarQrSubido(e.target.value),
+                            placeholder: !requiereQr || manualSubidoActivo ? "Ej. SATU-COMOD-D3" : "Usa el botón Escanear QR…",
                             style: { flex: "1 1 200px", fontSize: "1rem", fontWeight: 600 },
                             className: "bdj-input tabular",
                           }),
-                          (0, U.jsxs)("button", {
+                          requiereQr && (0, U.jsxs)("button", {
                             type: "button",
                             onClick: () => setEscanerObjetivo("subido"),
                             className: "bdj-scan-btn",
@@ -2366,12 +2528,19 @@ function BandejasModalRegistrarCambio({
                               children: "Limpiar lectura",
                             })
                             : (0, U.jsx)("span", {}),
-                          (0, U.jsx)("button", {
-                            type: "button",
-                            onClick: () => setManualSubidoActivo((v) => !v),
-                            className: "bdj-link-btn bdj-link-muted",
-                            children: manualSubidoActivo ? "Bloquear entrada manual" : "¿Escáner no disponible? Captura manual",
-                          }),
+                          requiereQr
+                            ? (0, U.jsx)("button", {
+                              type: "button",
+                              onClick: () => setManualSubidoActivo((v) => !v),
+                              className: "bdj-link-btn bdj-link-muted",
+                              children: manualSubidoActivo ? "Bloquear entrada manual" : "¿Escáner no disponible? Captura manual",
+                            })
+                            : (0, U.jsx)("button", {
+                              type: "button",
+                              onClick: () => setEscanerObjetivo("subido"),
+                              className: "bdj-link-btn bdj-link-muted",
+                              children: "Usar escáner QR (opcional)",
+                            }),
                         ],
                       }),
 
@@ -2436,14 +2605,14 @@ function BandejasModalRegistrarCambio({
                     ],
                   }),
 
-                  // PASO 5: DVR y Formateo (SIN valores por defecto)
+                  // PASO: DVR y Formateo (SIN valores por defecto)
                   (0, U.jsxs)("section", {
                     className: "bdj-step-card",
                     children: [
                       (0, U.jsxs)("div", {
                         className: "bdj-step-header",
                         children: [
-                          (0, U.jsx)("h4", { className: "bdj-step-title", children: "5. Verificación operativa de DVR y Disco" }),
+                          (0, U.jsx)("h4", { className: "bdj-step-title", children: `${pasoVerifNum}. Verificación operativa de DVR y Disco` }),
                           (dvrGrabando === null || discoFormateado === null) && (0, U.jsx)("span", {
                             className: "bdj-pill",
                             style: { background: "var(--color-amber-bg)", color: "#9a5b04" },
@@ -2510,8 +2679,8 @@ function BandejasModalRegistrarCambio({
                     ],
                   }),
 
-                  // PASO 6: FOTO DESPUÉS (Se habilita solo tras completar bandejas y elegir Sí/No en DVR y Formateo)
-                  (0, U.jsx)(BandejasBloqueCapturaFoto, {
+                  // PASO 6: FOTO DESPUÉS (Solo si la base tiene habilitado el paso de fotos)
+                  requiereFotos && (0, U.jsx)(BandejasBloqueCapturaFoto, {
                     numeroPaso: 6,
                     titulo: "Foto DESPUÉS (¿Cómo dejo el DVR?)",
                     descripcion: "Toma la fotografía final mostrando la bandeja asegurada/cerrada y los indicadores LED del DVR tras la intervención.",
@@ -2519,7 +2688,7 @@ function BandejasModalRegistrarCambio({
                     foto: fotoDespues,
                     comprimiendo: comprimiendoDespues,
                     bloqueado: !pasosOperativosListos,
-                    mensajeBloqueo: "Completa el escaneo de bandejas y elige Sí / No en grabación DVR y formateo para habilitar la Foto DESPUÉS.",
+                    mensajeBloqueo: "Completa el registro de bandejas y elige Sí / No en grabación DVR y formateo para habilitar la Foto DESPUÉS.",
                     onArchivoSeleccionado: (file) => procesarCapturaFoto(file, "despues"),
                   }),
                 ],
@@ -2534,17 +2703,17 @@ function BandejasModalRegistrarCambio({
                 style: { margin: 0, fontSize: "0.8rem", textAlign: "center", color: "var(--color-text-muted)" },
                 children: !busSeleccionado
                   ? "Paso 1: Selecciona un autobús para comenzar."
-                  : !tieneFotoAntes
+                  : requiereFotos && !tieneFotoAntes
                     ? "Paso 2: Captura la Foto ANTES del DVR para desbloquear la intervención."
                     : (!sinBandejaPrevia && !parsedBajado?.valido)
-                      ? "Paso 3: Escanea el código QR de la bandeja que baja."
+                      ? `Paso ${pasoBajaNum}: ${requiereQr ? "Escanea" : "Captura"} el código de la bandeja que baja.`
                       : !motivoValido
-                        ? "Paso 3: Captura el motivo de discrepancia en la cadena de custodia."
+                        ? `Paso ${pasoBajaNum}: Captura el motivo de discrepancia en la cadena de custodia.`
                         : !parsedSubido?.valido || mismoDiscoError || subidoDanadoError
-                          ? "Paso 4: Escanea un código QR válido para la bandeja que sube."
+                          ? `Paso ${pasoSubeNum}: ${requiereQr ? "Escanea" : "Captura"} un código válido para la bandeja que sube.`
                           : dvrGrabando === null || discoFormateado === null
-                            ? "Paso 5: Selecciona explícitamente Sí o No en DVR Grabando y Disco Formateado."
-                            : !tieneFotoDespues
+                            ? `Paso ${pasoVerifNum}: Selecciona explícitamente Sí o No en DVR Grabando y Disco Formateado.`
+                            : requiereFotos && !tieneFotoDespues
                               ? "Paso 6: Captura la Foto DESPUÉS del DVR para habilitar el guardado."
                               : "Procesando imágenes…",
               }),
@@ -2612,25 +2781,80 @@ function BandejasModalGestionDisco({
   const [guardando, setGuardando] = S.useState(false)
   const [error, setError] = S.useState("")
 
+  const prevAbiertoDiscoRef = S.useRef(false)
+  const prevClaveDiscoRef = S.useRef("")
+  const hidratadoDiscoRef = S.useRef(false)
+  const claveDiscoActual = discoInicial?.codigo_qr || "__NUEVO__"
+
   S.useEffect(() => {
-    if (!abierto) return
-    setCodigoQr(discoInicial?.codigo_qr || "")
-    setTipoDisco(discoInicial?.tipo_disco || "")
-    setTipoBandeja(discoInicial?.tipo_bandeja || "")
-    setNumeroSerie(discoInicial?.numero_serie_disco || "")
-    setEstatusActualDisco(discoInicial?.estatus_actual || "")
-    setEconomicoInstalado(discoInicial?.economico_actual || "")
-    setNuevoEstatus(
-      discoInicial?.estatus_actual && discoInicial.estatus_actual !== "Instalado en bus"
-        ? discoInicial.estatus_actual
-        : "En base"
-    )
-    setUbicacionBase(String(discoInicial?.ubicacion_base_actual || usuario?.Base || basesAutorizadas?.[0] || "").trim().toUpperCase())
-    setNotas(discoInicial?.notas || "")
+    const recienAbierto = abierto && (!prevAbiertoDiscoRef.current || prevClaveDiscoRef.current !== claveDiscoActual)
+    prevAbiertoDiscoRef.current = abierto
+    prevClaveDiscoRef.current = claveDiscoActual
+    if (!abierto) {
+      hidratadoDiscoRef.current = false
+      return
+    }
+    if (!recienAbierto) return
+
+    const borrador = bandejasLeerBorradores().disco
+    if (borrador && borrador.claveDisco === claveDiscoActual) {
+      setCodigoQr(borrador.codigoQr ?? "")
+      setTipoDisco(borrador.tipoDisco ?? "")
+      setTipoBandeja(borrador.tipoBandeja ?? "")
+      setNumeroSerie(borrador.numeroSerie ?? "")
+      setEstatusActualDisco(borrador.estatusActualDisco ?? "")
+      setEconomicoInstalado(borrador.economicoInstalado ?? "")
+      setNuevoEstatus(borrador.nuevoEstatus || "En base")
+      setUbicacionBase(borrador.ubicacionBase || baseDefault)
+      setNotas(borrador.notas ?? "")
+    } else {
+      setCodigoQr(discoInicial?.codigo_qr || "")
+      setTipoDisco(discoInicial?.tipo_disco || "")
+      setTipoBandeja(discoInicial?.tipo_bandeja || "")
+      setNumeroSerie(discoInicial?.numero_serie_disco || "")
+      setEstatusActualDisco(discoInicial?.estatus_actual || "")
+      setEconomicoInstalado(discoInicial?.economico_actual || "")
+      setNuevoEstatus(
+        discoInicial?.estatus_actual && discoInicial.estatus_actual !== "Instalado en bus"
+          ? discoInicial.estatus_actual
+          : "En base"
+      )
+      setUbicacionBase(baseDefault)
+      setNotas(discoInicial?.notas || "")
+    }
     setEscanerModo(null)
     setGuardando(false)
     setError("")
-  }, [abierto, discoInicial, usuario, basesAutorizadas])
+    hidratadoDiscoRef.current = true
+  }, [abierto, claveDiscoActual, discoInicial, baseDefault])
+
+  S.useEffect(() => {
+    if (!abierto || !hidratadoDiscoRef.current) return
+    bandejasGuardarBorradorClave("disco", {
+      claveDisco: claveDiscoActual,
+      codigoQr,
+      tipoDisco,
+      tipoBandeja,
+      numeroSerie,
+      estatusActualDisco,
+      economicoInstalado,
+      nuevoEstatus,
+      ubicacionBase,
+      notas,
+    })
+  }, [
+    abierto,
+    claveDiscoActual,
+    codigoQr,
+    tipoDisco,
+    tipoBandeja,
+    numeroSerie,
+    estatusActualDisco,
+    economicoInstalado,
+    nuevoEstatus,
+    ubicacionBase,
+    notas,
+  ])
 
   async function precargarSiExiste(qrTexto) {
     const parsedCheck = bandejasParsearQr(qrTexto)
@@ -2938,24 +3162,223 @@ function BandejasModalGestionDisco({
   })
 }
 
+// Modal de Configuración por Base (Fotos y Escaneo QR) — Exclusivo Jefe / Gerente
+function BandejasModalConfigBases({
+  abierto,
+  onCerrar,
+  basesConfigurables,
+  onActualizada,
+  modoDemoSinSesion,
+}) {
+  const [guardandoClave, setGuardandoClave] = S.useState(null)
+  const [errorCfg, setErrorCfg] = S.useState("")
+  const [avisoCfg, setAvisoCfg] = S.useState("")
+
+  S.useEffect(() => {
+    if (!abierto) return
+    setErrorCfg("")
+    setAvisoCfg("")
+    setGuardandoClave(null)
+  }, [abierto])
+
+  if (!abierto) return null
+
+  async function alternarRegla(baseObj, campo, nuevoValor) {
+    setErrorCfg("")
+    setAvisoCfg("")
+    const siguienteFotos = campo === "fotos" ? nuevoValor : baseObj.bandejas_requiere_fotos !== false
+    const siguienteQr = campo === "qr" ? nuevoValor : baseObj.bandejas_requiere_qr !== false
+
+    if (modoDemoSinSesion) {
+      onActualizada({
+        clave: baseObj.clave,
+        nombre: baseObj.nombre,
+        bandejas_requiere_fotos: siguienteFotos,
+        bandejas_requiere_qr: siguienteQr,
+      })
+      setAvisoCfg(`Reglas de ${baseObj.clave} actualizadas en modo demo.`)
+      return
+    }
+
+    setGuardandoClave(baseObj.clave)
+    try {
+      const { data, error } = await H.rpc("fn_bandejas_actualizar_config_base", {
+        p_clave_base: baseObj.clave,
+        p_requiere_fotos: siguienteFotos,
+        p_requiere_qr: siguienteQr,
+      })
+      if (error) throw error
+      onActualizada(data)
+      setAvisoCfg(`Configuración guardada para ${baseObj.clave} (${baseObj.nombre}).`)
+    } catch (err) {
+      setErrorCfg(err?.message || `No se pudo actualizar la configuración de ${baseObj.clave}.`)
+    } finally {
+      setGuardandoClave(null)
+    }
+  }
+
+  return (0, U.jsxs)(U.Fragment, {
+    children: [
+      (0, U.jsx)("div", { className: "bdj-modal-backdrop", onClick: () => !guardandoClave && onCerrar() }),
+      (0, U.jsxs)("div", {
+        role: "dialog",
+        "aria-modal": true,
+        className: "bdj-dialog-lg",
+        style: { width: "min(95vw, 48rem)" },
+        children: [
+          (0, U.jsxs)("div", {
+            style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "1rem", borderBottom: "1px solid var(--color-border)", paddingBottom: "0.9rem" },
+            children: [
+              (0, U.jsxs)("div", {
+                children: [
+                  (0, U.jsx)("h3", { style: { fontFamily: "var(--font-display)", fontSize: "1.15rem", fontWeight: 700, margin: 0, color: "var(--color-text)" }, children: "Configuración de Registro de Cambio por Base" }),
+                  (0, U.jsx)("p", { className: "bdj-hint", style: { marginTop: "0.25rem" }, children: "Define para cada base registrada en Supabase si se exigen fotografías Antes/Después del DVR y si el escaneo de código QR es obligatorio." }),
+                ],
+              }),
+              (0, U.jsx)("button", {
+                type: "button",
+                onClick: onCerrar,
+                className: "bdj-btn",
+                style: { minHeight: "2.25rem", padding: "0.4rem 0.9rem" },
+                children: "Cerrar",
+              }),
+            ],
+          }),
+
+          errorCfg && (0, U.jsx)("div", {
+            role: "alert",
+            className: "bdj-banner bdj-banner-danger",
+            style: { fontWeight: 600 },
+            children: errorCfg,
+          }),
+
+          avisoCfg && (0, U.jsx)("div", {
+            role: "status",
+            className: "bdj-banner bdj-banner-teal",
+            style: { fontWeight: 600 },
+            children: `✓ ${avisoCfg}`,
+          }),
+
+          (0, U.jsx)("div", {
+            className: "bdj-table-wrap",
+            children: (0, U.jsxs)("table", {
+              className: "bdj-table",
+              children: [
+                (0, U.jsx)("thead", {
+                  children: (0, U.jsxs)("tr", {
+                    children: [
+                      (0, U.jsx)("th", { children: "Base (Catálogo Supabase)" }),
+                      (0, U.jsx)("th", { children: "Fotos Antes / Después" }),
+                      (0, U.jsx)("th", { children: "Escaneo de Código QR" }),
+                    ],
+                  }),
+                }),
+                (0, U.jsx)("tbody", {
+                  children: basesConfigurables.length > 0
+                    ? basesConfigurables.map((b) => {
+                      const fotosOn = b.bandejas_requiere_fotos !== false
+                      const qrOn = b.bandejas_requiere_qr !== false
+                      const ocupada = guardandoClave === b.clave
+                      return (0, U.jsxs)("tr", {
+                        children: [
+                          (0, U.jsxs)("td", {
+                            children: [
+                              (0, U.jsx)("span", { className: "tabular", style: { fontWeight: 700, color: "var(--color-text)" }, children: b.clave }),
+                              (0, U.jsx)("span", { style: { display: "block", fontSize: "0.78rem", color: "var(--color-text-muted)" }, children: b.nombre }),
+                            ],
+                          }),
+                          (0, U.jsx)("td", {
+                            children: (0, U.jsxs)("label", {
+                              style: {
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "0.55rem",
+                                padding: "0.42rem 0.85rem",
+                                borderRadius: "9999px",
+                                border: `1px solid ${fotosOn ? "#0f9e8e" : "#cbd5e1"}`,
+                                background: fotosOn ? "var(--color-teal-bg)" : "#f8fafc",
+                                color: fotosOn ? "#085c52" : "#475569",
+                                fontSize: "0.8rem",
+                                fontWeight: 600,
+                                cursor: ocupada ? "wait" : "pointer",
+                                opacity: ocupada ? 0.65 : 1,
+                              },
+                              children: [
+                                (0, U.jsx)("input", {
+                                  type: "checkbox",
+                                  checked: fotosOn,
+                                  disabled: ocupada,
+                                  onChange: (e) => alternarRegla(b, "fotos", e.target.checked),
+                                  style: { width: "16px", height: "16px", accentColor: "var(--color-teal)" },
+                                }),
+                                fotosOn ? "Obligatorias" : "Omitidas",
+                              ],
+                            }),
+                          }),
+                          (0, U.jsx)("td", {
+                            children: (0, U.jsxs)("label", {
+                              style: {
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "0.55rem",
+                                padding: "0.42rem 0.85rem",
+                                borderRadius: "9999px",
+                                border: `1px solid ${qrOn ? "#0f9e8e" : "#cbd5e1"}`,
+                                background: qrOn ? "var(--color-teal-bg)" : "#f8fafc",
+                                color: qrOn ? "#085c52" : "#475569",
+                                fontSize: "0.8rem",
+                                fontWeight: 600,
+                                cursor: ocupada ? "wait" : "pointer",
+                                opacity: ocupada ? 0.65 : 1,
+                              },
+                              children: [
+                                (0, U.jsx)("input", {
+                                  type: "checkbox",
+                                  checked: qrOn,
+                                  disabled: ocupada,
+                                  onChange: (e) => alternarRegla(b, "qr", e.target.checked),
+                                  style: { width: "16px", height: "16px", accentColor: "var(--color-teal)" },
+                                }),
+                                qrOn ? "Escaneo QR" : "Captura directa",
+                              ],
+                            }),
+                          }),
+                        ],
+                      }, b.clave)
+                    })
+                    : (0, U.jsx)("tr", {
+                      children: (0, U.jsx)("td", { colSpan: 3, className: "bdj-empty", children: "No hay bases disponibles en tu alcance." }),
+                    }),
+                }),
+              ],
+            }),
+          }),
+        ],
+      }),
+    ],
+  })
+}
+
 function BandejasModulo() {
   const { usuario } = Uc()
   const nivel = bandejasNormalizarTexto(usuario?.Nivel)
   // Jefe / Gerente con "Bases" asignadas se limita a esas bases; con Bases vacío = alcance universal
   const esJefatura = ["jefe", "gerente"].includes(nivel) && !(Array.isArray(usuario?.Bases) && usuario.Bases.length > 0)
+  const puedeConfigurarBases = ["jefe", "gerente"].includes(nivel)
   const puedeRegistrarCambio = ["auxiliar", "tecnico", "coordinador", "jefe", "gerente"].includes(nivel)
   const modoDemoSinSesion = typeof localStorage !== "undefined" && localStorage.getItem("modo_demo_jefe") === "true"
 
-  const basesAutorizadas = S.useMemo(() => {
-    const lista = Array.isArray(usuario?.Bases) && usuario.Bases.length > 0
-      ? usuario.Bases
-      : usuario?.Base
-        ? [usuario.Base]
-        : []
-    return Array.from(new Set(lista.map((b) => String(b ?? "").trim().toUpperCase()).filter(Boolean)))
-  }, [usuario])
+  const basesAutorizadasKey = Array.isArray(usuario?.Bases) && usuario.Bases.length > 0
+    ? Array.from(new Set(usuario.Bases.map((b) => String(b ?? "").trim().toUpperCase()).filter(Boolean))).join("|")
+    : String(usuario?.Base ?? "").trim().toUpperCase()
 
-  const [subVista, setSubVista] = S.useState("cambios")
+  const basesAutorizadas = S.useMemo(
+    () => (basesAutorizadasKey ? basesAutorizadasKey.split("|") : []),
+    [basesAutorizadasKey]
+  )
+
+  const estadoGuardadoBandejas = S.useMemo(() => bandejasLeerBorradores(), [])
+  const [subVista, setSubVista] = S.useState(estadoGuardadoBandejas.subVista || "cambios")
   const [cambios, setCambios] = S.useState([])
   const [discos, setDiscos] = S.useState([])
   const [flota, setFlota] = S.useState([])
@@ -2981,10 +3404,27 @@ function BandejasModulo() {
   const [filtroDiscoTexto, setFiltroDiscoTexto] = S.useState("")
   const [ordenDiscos, setOrdenDiscos] = S.useState("horas_desc")
 
-  // Modales
-  const [modalCambioAbierto, setModalCambioAbierto] = S.useState(false)
-  const [modalDiscoEstado, setModalDiscoEstado] = S.useState({ abierto: false, disco: null })
+  // Modales (se restauran si el usuario cambió de pestaña sin cerrar)
+  const [modalCambioAbierto, setModalCambioAbierto] = S.useState(Boolean(estadoGuardadoBandejas.modalCambioAbierto))
+  const [modalDiscoEstado, setModalDiscoEstado] = S.useState(
+    estadoGuardadoBandejas.modalDiscoEstado?.abierto
+      ? estadoGuardadoBandejas.modalDiscoEstado
+      : { abierto: false, disco: null }
+  )
   const [registroEvidenciaActivo, setRegistroEvidenciaActivo] = S.useState(null)
+  const [modalConfigBasesAbierto, setModalConfigBasesAbierto] = S.useState(false)
+
+  S.useEffect(() => {
+    bandejasGuardarBorradorClave("subVista", subVista)
+  }, [subVista])
+
+  S.useEffect(() => {
+    bandejasGuardarBorradorClave("modalCambioAbierto", modalCambioAbierto)
+  }, [modalCambioAbierto])
+
+  S.useEffect(() => {
+    bandejasGuardarBorradorClave("modalDiscoEstado", modalDiscoEstado)
+  }, [modalDiscoEstado])
 
   S.useEffect(() => {
     bandejasInyectarEstilos()
@@ -2998,10 +3438,10 @@ function BandejasModulo() {
       setDiscos([])
       setFlota([])
       setCatalogoBases([
-        { clave: "TOCC", nombre: "OCCIDENTE" },
-        { clave: "TSAT", nombre: "SATURNO" },
-        { clave: "GDLJ", nombre: "GUADALAJARA" },
-        { clave: "MORE", nombre: "MORELIA" },
+        { clave: "TOCC", nombre: "OCCIDENTE", bandejas_requiere_fotos: true, bandejas_requiere_qr: true },
+        { clave: "TSAT", nombre: "SATURNO", bandejas_requiere_fotos: true, bandejas_requiere_qr: true },
+        { clave: "GDLJ", nombre: "GUADALAJARA", bandejas_requiere_fotos: true, bandejas_requiere_qr: true },
+        { clave: "MORE", nombre: "MORELIA", bandejas_requiere_fotos: true, bandejas_requiere_qr: true },
       ])
       setCargando(false)
       return
@@ -3016,12 +3456,16 @@ function BandejasModulo() {
           .select("*")
           .order("ultimo_movimiento_at", { ascending: false }),
         H.rpc("fn_bandejas_listar_flota"),
-        H.rpc("fn_listar_bases"),
+        H.from("catalogo_bases")
+          .select("clave, nombre, activo, bandejas_requiere_fotos, bandejas_requiere_qr")
+          .eq("activo", true)
+          .order("clave"),
       ])
 
       if (cambiosRes.error) throw cambiosRes.error
       if (discosRes.error) throw discosRes.error
       if (flotaRes.error) throw flotaRes.error
+      if (basesRes.error) throw basesRes.error
 
       setCambios(cambiosRes.data ?? [])
       setDiscos(discosRes.data ?? [])
@@ -3038,22 +3482,29 @@ function BandejasModulo() {
     cargarDatos()
   }, [cargarDatos])
 
+  // Solo bases activas registradas en catalogo_bases de Supabase (sin mezclar prefijos de QR)
   const opcionesBases = S.useMemo(() => {
     const mapa = new Map()
     for (const b of catalogoBases) {
-      if (b?.clave) mapa.set(String(b.clave).toUpperCase(), b.nombre || b.clave)
+      const clave = String(b?.clave || "").trim().toUpperCase()
+      if (!clave) continue
+      mapa.set(clave, {
+        clave,
+        nombre: b.nombre || clave,
+        bandejas_requiere_fotos: b.bandejas_requiere_fotos !== false,
+        bandejas_requiere_qr: b.bandejas_requiere_qr !== false,
+      })
     }
-    for (const c of cambios) {
-      if (c?.base_ejecucion && !mapa.has(c.base_ejecucion)) mapa.set(c.base_ejecucion, c.base_ejecucion)
+    return Array.from(mapa.values()).sort((a, b) => a.clave.localeCompare(b.clave))
+  }, [catalogoBases])
+
+  const basesConfigurables = S.useMemo(() => {
+    if (esJefatura) return opcionesBases
+    if (Array.isArray(basesAutorizadas) && basesAutorizadas.length > 0) {
+      return opcionesBases.filter((b) => basesAutorizadas.includes(b.clave))
     }
-    for (const d of discos) {
-      if (d?.base_propietaria && !mapa.has(d.base_propietaria)) mapa.set(d.base_propietaria, d.base_propietaria)
-      if (d?.ubicacion_base_actual && !mapa.has(d.ubicacion_base_actual)) mapa.set(d.ubicacion_base_actual, d.ubicacion_base_actual)
-    }
-    return Array.from(mapa.entries())
-      .map(([clave, nombre]) => ({ clave, nombre }))
-      .sort((a, b) => a.clave.localeCompare(b.clave))
-  }, [catalogoBases, cambios, discos])
+    return []
+  }, [esJefatura, basesAutorizadas, opcionesBases])
 
   const cambiosFiltrados = S.useMemo(() => {
     const ecoQ = filtroEconomico.trim().toLowerCase()
@@ -3240,6 +3691,12 @@ function BandejasModulo() {
                 disabled: cargando,
                 className: "bdj-btn",
                 children: cargando ? "Actualizando…" : "Actualizar",
+              }),
+              puedeConfigurarBases && (0, U.jsx)("button", {
+                type: "button",
+                onClick: () => setModalConfigBasesAbierto(true),
+                className: "bdj-btn",
+                children: "Configurar Bases",
               }),
               (0, U.jsx)("button", {
                 type: "button",
@@ -3778,8 +4235,12 @@ function BandejasModulo() {
       // Modal Registrar Cambio
       (0, U.jsx)(BandejasModalRegistrarCambio, {
         abierto: modalCambioAbierto,
-        onCerrar: () => setModalCambioAbierto(false),
+        onCerrar: () => {
+          bandejasLimpiarBorradorCambio()
+          setModalCambioAbierto(false)
+        },
         onGuardado: (res) => {
+          bandejasLimpiarBorradorCambio()
           setModalCambioAbierto(false)
           const msgCiclo = res?.disco_bajado_qr
             ? ` · Retirado ${res.disco_bajado_qr} (+${bandejasFormatearHoras(res.horas_ciclo_bajado)})`
@@ -3800,8 +4261,12 @@ function BandejasModulo() {
       (0, U.jsx)(BandejasModalGestionDisco, {
         abierto: modalDiscoEstado.abierto,
         discoInicial: modalDiscoEstado.disco,
-        onCerrar: () => setModalDiscoEstado({ abierto: false, disco: null }),
+        onCerrar: () => {
+          bandejasLimpiarBorradorDisco()
+          setModalDiscoEstado({ abierto: false, disco: null })
+        },
         onActualizado: (d) => {
+          bandejasLimpiarBorradorDisco()
           setModalDiscoEstado({ abierto: false, disco: null })
           setAvisoExito(`Ficha guardada para ${d?.codigo_qr} (${d?.tipo_disco || "Medio"} · ${d?.estatus_actual}).`)
           cargarDatos()
@@ -3817,6 +4282,27 @@ function BandejasModulo() {
       (0, U.jsx)(BandejasModalEvidenciaFotos, {
         registro: registroEvidenciaActivo,
         onCerrar: () => setRegistroEvidenciaActivo(null),
+      }),
+
+      // Modal Configuración de Fotos y QR por Base (Jefe / Gerente)
+      (0, U.jsx)(BandejasModalConfigBases, {
+        abierto: modalConfigBasesAbierto,
+        onCerrar: () => setModalConfigBasesAbierto(false),
+        basesConfigurables,
+        modoDemoSinSesion,
+        onActualizada: (actualizada) => {
+          setCatalogoBases((prev) =>
+            prev.map((b) =>
+              String(b.clave).toUpperCase() === String(actualizada.clave).toUpperCase()
+                ? {
+                    ...b,
+                    bandejas_requiere_fotos: actualizada.bandejas_requiere_fotos,
+                    bandejas_requiere_qr: actualizada.bandejas_requiere_qr,
+                  }
+                : b
+            )
+          )
+        },
       }),
     ],
   })
