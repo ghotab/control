@@ -165,6 +165,11 @@ void (async () => {
     const codigoHerramientas = await respuestaHerramientas.text()
     if (!codigoHerramientas.includes("function HerramientasModulo()")) throw new Error("No se encontró el componente Herramientas esperado")
 
+    const respuestaGestores = await fetch(new URL(`./gestores-almacen-module.js?t=${Date.now()}`, import.meta.url))
+    if (!respuestaGestores.ok) throw new Error(`No se pudo cargar Accesos a Gestión (${respuestaGestores.status})`)
+    const codigoGestores = await respuestaGestores.text()
+    if (!codigoGestores.includes("function BotonGestionAccesosAlmacen()")) throw new Error("No se encontró el componente Accesos a Gestión esperado")
+
     const patronLogin = /function\s+qc\(\)\s*\{[\s\S]*?\}\s*async\s+function\s+Jc\(/
     if (!patronLogin.test(codigo)) throw new Error("No se encontró el login esperado en el bundle")
     codigo = codigo.replace(patronLogin, `${codigoLogin.trim()}\nasync function Jc(`)
@@ -179,7 +184,7 @@ void (async () => {
     codigo = codigo.replace(patronMarcadorGestion, "_l={to:`/tecnico/gestor`,label:`Gestión`},_i={to:`/tecnico/inventario`,label:`Inventario`},__navBandejas={to:`/tecnico/bandejas`,label:`Bandejas`},__navHerramientas={to:`/tecnico/herramientas`,label:`Herramientas`};function vl(){")
 
     const patronNavegacion = /let\s*\{\s*usuario:\s*e,\s*alcance:\s*t,\s*logout:\s*n\s*\}\s*=\s*Uc\(\),\s*r\s*=\s*t\s*===\s*`gestor`\s*\?\s*\[\.\.\.gl,\s*_l\]\s*:\s*gl;/
-    const navegacionAuxiliar = "let{usuario:e,alcance:t,logout:n}=Uc(),r=e?.Nivel===`auxiliar`?[gl[0],__navBandejas,_l,_i,__navHerramientas]:t===`gestor`?[gl[0],gl[1],__navBandejas,gl[2],_l,...(e?.Nivel===`analista`?[]:[_i,__navHerramientas])]:e?.Nivel===`analista`?[gl[0],gl[1],__navBandejas,gl[2],__navHerramientas]:[gl[0],gl[1],__navBandejas,gl[2],_i,__navHerramientas];"
+    const navegacionAuxiliar = "let{usuario:e,alcance:t,logout:n}=Uc(),[__esGestorDinamico,__setEsGestorDinamico]=S.useState(!1);S.useEffect(()=>{let a=!0;async function r(){if(!e?.id_usuario||localStorage.getItem(`modo_demo_jefe`)===`true`){a&&__setEsGestorDinamico(!1);return}try{let{data:o,error:s}=await H.rpc(`fn_es_gestor`);!s&&a&&__setEsGestorDinamico(o===!0)}catch{}}return r(),window.addEventListener(`tab-service:gestores-actualizado`,r),()=>{a=!1,window.removeEventListener(`tab-service:gestores-actualizado`,r)}},[e?.id_usuario]);let __esGestorEfectivo=t===`gestor`||__esGestorDinamico,r=e?.Nivel===`auxiliar`?[gl[0],__navBandejas,_l,_i,__navHerramientas]:__esGestorEfectivo?[gl[0],gl[1],__navBandejas,gl[2],_l,...(e?.Nivel===`analista`?[]:[_i,__navHerramientas])]:e?.Nivel===`analista`?[gl[0],gl[1],__navBandejas,gl[2],__navHerramientas]:[gl[0],gl[1],__navBandejas,gl[2],_i,__navHerramientas];"
     if (!patronNavegacion.test(codigo)) throw new Error("No se encontr\u00f3 la navegaci\u00f3n esperada")
     codigo = codigo.replace(patronNavegacion, navegacionAuxiliar)
 
@@ -193,11 +198,11 @@ void (async () => {
 
     const patronMarcadorRouter = /function\s+NG\(\)\s*\{/
     if (!patronMarcadorRouter.test(codigo)) throw new Error("No se encontró el inicio del router esperado")
-    codigo = codigo.replace(patronMarcadorRouter, (match) => `${codigoMovInventario}\n${codigoInventario}\n${codigoBandejas}\n${codigoHerramientas}\n${codigoReserva}\n${codigoAuditoriaRef}\n${match}`)
+    codigo = codigo.replace(patronMarcadorRouter, (match) => `${codigoMovInventario}\n${codigoInventario}\n${codigoBandejas}\n${codigoHerramientas}\n${codigoReserva}\n${codigoAuditoriaRef}\n${codigoGestores}\n${match}`)
 
     const patronBotonExportar = /r\s*&&\s*\(0,\s*U\.jsx\)\(`button`,\s*\{\s*onClick:\s*F,\s*disabled:\s*j,\s*className:\s*`rounded-lg border border-\[var\(--color-border\)\] text-\[var\(--color-text\)\] text-sm font-medium px-4 py-2 disabled:opacity-50`,\s*children:\s*j\s*\?\s*`Exportando[\s\S]`\s*:\s*`Exportar CSV`\s*\}\)/
     if (!patronBotonExportar.test(codigo)) throw new Error("No se encontró el botón de exportación en Refacciones")
-    codigo = codigo.replace(patronBotonExportar, (match) => `r&&(0,U.jsx)(BotonAuditoriaRefacciones,{}),r&&(0,U.jsx)(BotonGestionReservas,{alActualizar:P}),${match}`)
+    codigo = codigo.replace(patronBotonExportar, (match) => `r&&(0,U.jsx)(BotonAuditoriaRefacciones,{}),r&&(0,U.jsx)(BotonGestionReservas,{alActualizar:P}),r&&(0,U.jsx)(BotonGestionAccesosAlmacen,{}),${match}`)
 
     const patronAlertasRef = /\(0,\s*U\.jsx\)\(gG,\s*\{\}\)/
     if (!patronAlertasRef.test(codigo)) throw new Error("No se encontró el bloque de alertas en Refacciones")
