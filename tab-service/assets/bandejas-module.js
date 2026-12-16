@@ -1998,9 +1998,12 @@ function BandejasModalRegistrarCambio({
 
   const discoEsperado = estadoBus?.ultimo_disco_subido ?? null
 
+  const bajadoSoloPrefijo = Boolean(prefijoBaseDirecta && discoBajadoQr.trim().toUpperCase() === prefijoBaseDirecta)
+  const subidoSoloPrefijo = Boolean(prefijoBaseDirecta && discoSubidoQr.trim().toUpperCase() === prefijoBaseDirecta)
+
   const evaluacionCustodia = S.useMemo(() => {
     if (!busSeleccionado) return { estado: "pendiente_bus", ok: null, mensaje: "" }
-    if (!sinBandejaPrevia && !discoBajadoQr) return { estado: "pendiente_bajada", ok: null, mensaje: "" }
+    if (!sinBandejaPrevia && (!discoBajadoQr || bajadoSoloPrefijo)) return { estado: "pendiente_bajada", ok: null, mensaje: "" }
     if (!sinBandejaPrevia && !parsedBajado?.valido) {
       return { estado: "qr_invalido", ok: false, mensaje: parsedBajado?.error || "Código QR inválido" }
     }
@@ -2046,7 +2049,7 @@ function BandejasModalRegistrarCambio({
       ok: true,
       mensaje: "Primer registro en sistema para esta unidad. Se establecerá línea base de custodia.",
     }
-  }, [busSeleccionado, sinBandejaPrevia, discoBajadoQr, parsedBajado, discoEsperado])
+  }, [busSeleccionado, sinBandejaPrevia, discoBajadoQr, bajadoSoloPrefijo, parsedBajado, discoEsperado])
 
   const mismoDiscoError = !sinBandejaPrevia && parsedBajado?.valido && parsedSubido?.valido && parsedBajado.codigoQr === parsedSubido.codigoQr
   const subidoDanadoError = infoDiscoSubido?.existe && infoDiscoSubido?.estatus_actual === "Dañado/Baja"
@@ -2064,9 +2067,30 @@ function BandejasModalRegistrarCambio({
 
   const requiereFotos = configBaseActiva.requiereFotos
   const requiereQr = configBaseActiva.requiereQr
+  const prefijoBaseDirecta = !requiereQr && baseEjecucion
+    ? `${String(baseEjecucion).trim().toUpperCase()}-`
+    : ""
   const pasoBajaNum = requiereFotos ? 3 : 2
   const pasoSubeNum = requiereFotos ? 4 : 3
   const pasoVerifNum = requiereFotos ? 5 : 4
+
+  // Autocompletar prefijo "BASE-" en captura directa al abrir, elegir bus o cambiar de base
+  S.useEffect(() => {
+    if (!abierto || !hidratadoRef.current) return
+    const esSoloPrefijoOVacio = (val) => {
+      const s = String(val || "").trim().toUpperCase()
+      return !s || /^[A-Z0-9]{4}-$/.test(s)
+    }
+    if (!requiereQr && prefijoBaseDirecta) {
+      if (!sinBandejaPrevia) {
+        setDiscoBajadoQr((prev) => (esSoloPrefijoOVacio(prev) ? prefijoBaseDirecta : prev))
+      }
+      setDiscoSubidoQr((prev) => (esSoloPrefijoOVacio(prev) ? prefijoBaseDirecta : prev))
+    } else if (requiereQr) {
+      setDiscoBajadoQr((prev) => (/^[A-Z0-9]{4}-$/.test(String(prev || "").trim().toUpperCase()) ? "" : prev))
+      setDiscoSubidoQr((prev) => (/^[A-Z0-9]{4}-$/.test(String(prev || "").trim().toUpperCase()) ? "" : prev))
+    }
+  }, [abierto, requiereQr, prefijoBaseDirecta, busSeleccionado, sinBandejaPrevia])
 
   // Reglas de desbloqueo secuencial respetando configuración de la base
   const tieneFotoAntes = Boolean(fotoAntes?.blob)
@@ -2400,7 +2424,7 @@ function BandejasModalRegistrarCambio({
                                 readOnly: requiereQr && !manualBajadoActivo,
                                 value: discoBajadoQr,
                                 onChange: (e) => (!requiereQr || manualBajadoActivo) && aplicarQrBajado(e.target.value),
-                                placeholder: !requiereQr || manualBajadoActivo ? "Ej. OFOC-55115-D1" : "Usa el botón Escanear QR…",
+                                placeholder: prefijoBaseDirecta ? `Ej. ${prefijoBaseDirecta}55115-D1` : (!requiereQr || manualBajadoActivo ? "Ej. OFOC-55115-D1" : "Usa el botón Escanear QR…"),
                                 style: { flex: "1 1 200px", fontSize: "1rem", fontWeight: 600 },
                                 className: "bdj-input tabular",
                               }),
@@ -2415,11 +2439,11 @@ function BandejasModalRegistrarCambio({
                           (0, U.jsxs)("div", {
                             style: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" },
                             children: [
-                              discoBajadoQr
+                              discoBajadoQr && !bajadoSoloPrefijo
                                 ? (0, U.jsx)("button", {
                                   type: "button",
                                   onClick: () => {
-                                    setDiscoBajadoQr("")
+                                    setDiscoBajadoQr(prefijoBaseDirecta || "")
                                     setInfoDiscoBajado(null)
                                   },
                                   className: "bdj-link-btn bdj-link-danger",
@@ -2502,7 +2526,7 @@ function BandejasModalRegistrarCambio({
                             readOnly: requiereQr && !manualSubidoActivo,
                             value: discoSubidoQr,
                             onChange: (e) => (!requiereQr || manualSubidoActivo) && aplicarQrSubido(e.target.value),
-                            placeholder: !requiereQr || manualSubidoActivo ? "Ej. SATU-COMOD-D3" : "Usa el botón Escanear QR…",
+                            placeholder: prefijoBaseDirecta ? `Ej. ${prefijoBaseDirecta}55115-D2` : (!requiereQr || manualSubidoActivo ? "Ej. SATU-COMOD-D3" : "Usa el botón Escanear QR…"),
                             style: { flex: "1 1 200px", fontSize: "1rem", fontWeight: 600 },
                             className: "bdj-input tabular",
                           }),
@@ -2517,11 +2541,11 @@ function BandejasModalRegistrarCambio({
                       (0, U.jsxs)("div", {
                         style: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" },
                         children: [
-                          discoSubidoQr
+                          discoSubidoQr && !subidoSoloPrefijo
                             ? (0, U.jsx)("button", {
                               type: "button",
                               onClick: () => {
-                                setDiscoSubidoQr("")
+                                setDiscoSubidoQr(prefijoBaseDirecta || "")
                                 setInfoDiscoSubido(null)
                               },
                               className: "bdj-link-btn bdj-link-danger",
@@ -2544,7 +2568,7 @@ function BandejasModalRegistrarCambio({
                         ],
                       }),
 
-                      discoSubidoQr && !parsedSubido.valido && (0, U.jsx)("div", {
+                      discoSubidoQr && !subidoSoloPrefijo && !parsedSubido.valido && (0, U.jsx)("div", {
                         className: "bdj-banner bdj-banner-danger",
                         style: { fontWeight: 600 },
                         children: parsedSubido.error,
