@@ -1998,6 +1998,43 @@ function BandejasModalRegistrarCambio({
 
   const discoEsperado = estadoBus?.ultimo_disco_subido ?? null
 
+  // Configuración dinámica por base registrada en Supabase (fotos y escaneo QR)
+  const configBaseActiva = S.useMemo(() => {
+    const clave = String(baseEjecucion || "").trim().toUpperCase()
+    const encontrada = (opcionesBases || []).find((b) => b.clave === clave)
+    return {
+      requiereFotos: encontrada ? encontrada.bandejas_requiere_fotos !== false : true,
+      requiereQr: encontrada ? encontrada.bandejas_requiere_qr !== false : true,
+    }
+  }, [baseEjecucion, opcionesBases])
+
+  const requiereFotos = configBaseActiva.requiereFotos
+  const requiereQr = configBaseActiva.requiereQr
+  const prefijoBaseDirecta = !requiereQr && baseEjecucion
+    ? `${String(baseEjecucion).trim().toUpperCase()}-`
+    : ""
+  const pasoBajaNum = requiereFotos ? 3 : 2
+  const pasoSubeNum = requiereFotos ? 4 : 3
+  const pasoVerifNum = requiereFotos ? 5 : 4
+
+  // Autocompletar prefijo "BASE-" en captura directa al abrir, elegir bus o cambiar de base
+  S.useEffect(() => {
+    if (!abierto || !hidratadoRef.current) return
+    const esSoloPrefijoOVacio = (val) => {
+      const s = String(val || "").trim().toUpperCase()
+      return !s || /^[A-Z0-9]{4}-$/.test(s)
+    }
+    if (!requiereQr && prefijoBaseDirecta) {
+      if (!sinBandejaPrevia) {
+        setDiscoBajadoQr((prev) => (esSoloPrefijoOVacio(prev) ? prefijoBaseDirecta : prev))
+      }
+      setDiscoSubidoQr((prev) => (esSoloPrefijoOVacio(prev) ? prefijoBaseDirecta : prev))
+    } else if (requiereQr) {
+      setDiscoBajadoQr((prev) => (/^[A-Z0-9]{4}-$/.test(String(prev || "").trim().toUpperCase()) ? "" : prev))
+      setDiscoSubidoQr((prev) => (/^[A-Z0-9]{4}-$/.test(String(prev || "").trim().toUpperCase()) ? "" : prev))
+    }
+  }, [abierto, requiereQr, prefijoBaseDirecta, busSeleccionado, sinBandejaPrevia])
+
   const bajadoSoloPrefijo = Boolean(prefijoBaseDirecta && discoBajadoQr.trim().toUpperCase() === prefijoBaseDirecta)
   const subidoSoloPrefijo = Boolean(prefijoBaseDirecta && discoSubidoQr.trim().toUpperCase() === prefijoBaseDirecta)
 
@@ -2054,43 +2091,6 @@ function BandejasModalRegistrarCambio({
   const mismoDiscoError = !sinBandejaPrevia && parsedBajado?.valido && parsedSubido?.valido && parsedBajado.codigoQr === parsedSubido.codigoQr
   const subidoDanadoError = infoDiscoSubido?.existe && infoDiscoSubido?.estatus_actual === "Dañado/Baja"
   const motivoValido = evaluacionCustodia.ok !== false || motivoDiscrepancia.trim().length >= 5
-
-  // Configuración dinámica por base registrada en Supabase (fotos y escaneo QR)
-  const configBaseActiva = S.useMemo(() => {
-    const clave = String(baseEjecucion || "").trim().toUpperCase()
-    const encontrada = (opcionesBases || []).find((b) => b.clave === clave)
-    return {
-      requiereFotos: encontrada ? encontrada.bandejas_requiere_fotos !== false : true,
-      requiereQr: encontrada ? encontrada.bandejas_requiere_qr !== false : true,
-    }
-  }, [baseEjecucion, opcionesBases])
-
-  const requiereFotos = configBaseActiva.requiereFotos
-  const requiereQr = configBaseActiva.requiereQr
-  const prefijoBaseDirecta = !requiereQr && baseEjecucion
-    ? `${String(baseEjecucion).trim().toUpperCase()}-`
-    : ""
-  const pasoBajaNum = requiereFotos ? 3 : 2
-  const pasoSubeNum = requiereFotos ? 4 : 3
-  const pasoVerifNum = requiereFotos ? 5 : 4
-
-  // Autocompletar prefijo "BASE-" en captura directa al abrir, elegir bus o cambiar de base
-  S.useEffect(() => {
-    if (!abierto || !hidratadoRef.current) return
-    const esSoloPrefijoOVacio = (val) => {
-      const s = String(val || "").trim().toUpperCase()
-      return !s || /^[A-Z0-9]{4}-$/.test(s)
-    }
-    if (!requiereQr && prefijoBaseDirecta) {
-      if (!sinBandejaPrevia) {
-        setDiscoBajadoQr((prev) => (esSoloPrefijoOVacio(prev) ? prefijoBaseDirecta : prev))
-      }
-      setDiscoSubidoQr((prev) => (esSoloPrefijoOVacio(prev) ? prefijoBaseDirecta : prev))
-    } else if (requiereQr) {
-      setDiscoBajadoQr((prev) => (/^[A-Z0-9]{4}-$/.test(String(prev || "").trim().toUpperCase()) ? "" : prev))
-      setDiscoSubidoQr((prev) => (/^[A-Z0-9]{4}-$/.test(String(prev || "").trim().toUpperCase()) ? "" : prev))
-    }
-  }, [abierto, requiereQr, prefijoBaseDirecta, busSeleccionado, sinBandejaPrevia])
 
   // Reglas de desbloqueo secuencial respetando configuración de la base
   const tieneFotoAntes = Boolean(fotoAntes?.blob)
