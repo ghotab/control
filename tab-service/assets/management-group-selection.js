@@ -251,6 +251,33 @@ void (async () => {
       (match) => `e?.Nivel===\`coordinador\`&&(0,U.jsxs)(\`div\`,{className:\`bg-[var(--color-bg)] rounded-xl p-4 space-y-2\`,children:[(0,U.jsx)(\`p\`,{className:\`text-sm font-medium text-[var(--color-text)]\`,children:\`Urgencia de la solicitud (pasa directo a Pendiente por Autorizar)\`}),(0,U.jsx)(\`div\`,{className:\`flex gap-2\`,children:[\`Ordinaria\`,\`Urgente\`,\`Cr\\u00edtica\`].map(t=>{let n=m.urgencia||(u.find(e=>e.id===m.componenteId)?.urgencia_sugerida||\`Ordinaria\`);return(0,U.jsx)(\`button\`,{type:\`button\`,onClick:()=>O(\`urgencia\`,t),className:\`flex-1 rounded-lg py-2.5 text-sm font-medium border \${n===t?\`bg-[var(--color-navy)] text-white border-[var(--color-navy)]\`:\`border-[var(--color-border)] text-[var(--color-text)] bg-white\`}\`,children:t},t)})})]}),${match}`
     )
 
+    // Separar alcance de Refacciones (solo bases propias del usuario) vs Gestión (almacenes asignados en almacen_gestores)
+    const patronGW = /async\s+function\s+GW\(\{\s*autobus:\s*e\s*=\s*``,\s*base:\s*t\s*=\s*``,\s*tecnicoId:\s*n\s*=\s*``,\s*estado:\s*r\s*=\s*``,\s*urgencia:\s*i\s*=\s*``,\s*anio:\s*a\s*=\s*null,\s*mes:\s*o\s*=\s*null,\s*pagina:\s*s\s*=\s*0,\s*porPagina:\s*c\s*=\s*20\s*\}\s*=\s*\{\}\)\s*\{\s*let\s+l\s*=\s*H\.from\(`solicitudes_refaccion`\)\.select\(UW,\s*\{\s*count:\s*`exact`\s*\}\)\.order\(`created_at`,\s*\{\s*ascending:\s*!1\s*\}\);/
+    if (!patronGW.test(codigo)) throw new Error("No se encontró GW() en Refacciones")
+    codigo = codigo.replace(
+      patronGW,
+      "async function GW({autobus:e=``,base:t=``,tecnicoId:n=``,estado:r=``,urgencia:i=``,anio:a=null,mes:o=null,pagina:s=0,porPagina:c=20,basesPermitidas:bp=null}={}){let l=H.from(`solicitudes_refaccion`).select(UW,{count:`exact`}).order(`created_at`,{ascending:!1});if(Array.isArray(bp)&&bp.length>0)l=l.in(`base`,bp);"
+    )
+
+    const patronBG = /let\s+N\s*=\s*\{\s*autobus:\s*f,\s*estado:\s*m,\s*urgencia:\s*g,\s*tecnicoId:\s*r\s*\?\s*``\s*:\s*v,\s*base:\s*r\s*\?\s*b\s*:\s*``\s*\}/
+    if (!patronBG.test(codigo)) throw new Error("No se encontró el filtro N de bG() en Refacciones")
+    codigo = codigo.replace(
+      patronBG,
+      "let __basesAlcanceRef=(r&&!(t?.Bases?.length))?null:(t?.Bases?.length?t.Bases:t?.Base?[t.Base]:[]),N={autobus:f,estado:m,urgencia:g,tecnicoId:r?``:v,base:r?b:``,basesPermitidas:__basesAlcanceRef}"
+    )
+
+    const patronKW = /async\s+function\s+KW\(\)\s*\{\s*let\s*\{\s*data:\s*e,\s*error:\s*t\s*\}\s*=\s*await\s+H\.from\(`solicitudes_refaccion`\)\.select\(`tecnico_id, tecnico:tbl_usuarios!tecnico_id \( Empleado \)`\)\.limit\(300\);/
+    if (patronKW.test(codigo)) {
+      codigo = codigo.replace(
+        patronKW,
+        "async function KW(bp=null){let q=H.from(`solicitudes_refaccion`).select(`tecnico_id, tecnico:tbl_usuarios!tecnico_id ( Empleado )`).limit(300);if(Array.isArray(bp)&&bp.length>0)q=q.in(`base`,bp);let{data:e,error:t}=await q;"
+      )
+      codigo = codigo.replace(
+        /r\s*\|\|\s*KW\(\)\.then\(O\)/,
+        "r||KW(t?.Bases?.length?t.Bases:t?.Base?[t.Base]:null).then(O)"
+      )
+    }
+
     const patronDemoAuth = /if\s*\(localStorage\.getItem\(Bc\)\s*===\s*`true`\)\s*\{\s*e\s*&&\s*n\(`demo`\);\s*return\s*\}/
     if (patronDemoAuth.test(codigo)) {
       codigo = codigo.replace(
